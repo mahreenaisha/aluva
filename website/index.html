@@ -18,6 +18,18 @@
     <link rel="icon" href="media/aluva-icon.png" />
   </head>
   <body>
+    <div class="field">
+      <img class="sticker" src="media/stickers/sleep.png" alt="Sleeping face" style="left: 2.5vw; top: 118px; width: 72px; rotate: -8deg" />
+      <img class="sticker" src="media/stickers/coffee.png" alt="Coffee" style="right: 3vw; top: 148px; width: 54px; rotate: 8deg" />
+      <img class="sticker" src="media/stickers/alarm.png" alt="Alarm clock" style="left: 6vw; top: 24%; width: 64px; rotate: 6deg" />
+      <img class="sticker" src="media/stickers/lift.png" alt="Weight lifter" style="right: 5vw; top: 30%; width: 80px; rotate: -6deg" />
+      <img class="sticker" src="media/stickers/eye.png" alt="An eye" style="left: 3vw; top: 46%; width: 60px; rotate: -4deg" />
+      <img class="sticker" src="media/stickers/stopwatch.png" alt="Stopwatch" style="right: 4vw; top: 50%; width: 58px; rotate: 10deg" />
+      <img class="sticker" src="media/stickers/moon.png" alt="Moon" style="left: 7vw; top: 66%; width: 52px; rotate: 8deg" />
+      <img class="sticker" src="media/stickers/runner.png" alt="Runner" style="right: 3vw; top: 70%; width: 74px; rotate: -8deg" />
+      <img class="sticker" src="media/stickers/zzz.png" alt="Sleep" style="left: 3vw; top: 84%; width: 50px; rotate: -12deg" />
+      <img class="sticker" src="media/stickers/bed.png" alt="Bed" style="right: 6vw; top: 86%; width: 68px; rotate: 5deg" />
+    </div>
     <header class="bar">
       <a class="mark" href="#top"><img src="media/aluva-icon.png" alt="" width="28" height="28" />aluva</a>
       <a class="bar-link" href="#download">get aluva</a>
@@ -43,10 +55,11 @@
         <figure class="player">
           <video
             id="hero-video"
-            src="media/rested_run.mp4"
-            poster="media/rested_result_top.png"
+            src="media/aluva-ad.mp4"
+            autoplay
+            muted
+            loop
             playsinline
-            preload="metadata"
           ></video>
           <button class="play" type="button" data-play="hero-video">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -54,22 +67,25 @@
             </svg>
             play video
           </button>
-          <figcaption>a 60-second check</figcaption>
+          <figcaption>the check</figcaption>
         </figure>
       </section>
 
-      <section class="chapter">
+      <section class="chapter reveal">
         <h2>log the night, then the work</h2>
         <p>
           sleep and workouts go on the schedule screen. night sleep counts for more than an afternoon nap.
           hard sessions stay on the books for a few days.
         </p>
         <figure class="frame phone">
-          <img src="media/schedule.png" alt="The schedule screen with sleep and training logged" />
+          <img
+            src="media/home-current.png"
+            alt="Athlete home. Three nights of sleep and one training session are logged."
+          />
         </figure>
       </section>
 
-      <section class="chapter">
+      <section class="chapter reveal">
         <h2>sixty seconds, on this phone</h2>
         <p>
           for about 45 seconds a black dot appears at random on a white screen. tap the moment you see it.
@@ -82,21 +98,25 @@
         </figure>
       </section>
 
-      <section class="chapter">
+      <section class="chapter reveal">
         <h2>push heavy, or leave it</h2>
         <p>
-          the result is push heavy, with the best two and a half hours to use it, technique only, or deload.
-          duty mode says fit, caution, or unfit, before a night shift rather than after the fact.
+          a fresh check says push heavy, and marks the best hours to use it. a tired one says technique
+          only, or deload.
         </p>
-        <figure class="frame phone">
-          <img src="media/rested_result_top.png" alt="A push heavy result after a check" />
-        </figure>
-        <figure class="frame phone slim">
-          <img src="media/loco_result_top.png" alt="An unfit for duty result before a night turn" />
-        </figure>
+        <div class="pair">
+          <figure class="frame phone">
+            <img src="media/rested_result_top.png" alt="Push heavy. Readiness 89." />
+            <figcaption>push heavy</figcaption>
+          </figure>
+          <figure class="frame phone">
+            <img src="media/overtrained_result_top.png" alt="Technique only. Readiness 60." />
+            <figcaption>technique only</figcaption>
+          </figure>
+        </div>
       </section>
 
-      <section class="faq" id="faq">
+      <section class="faq reveal" id="faq">
         <h2>questions</h2>
         <p class="faq-lead">what to know before you install it.</p>
         <div class="accordion">
@@ -178,6 +198,7 @@
       <a class="pill" href="aluva.apk" download>download for android</a>
       <p>aluva is a screening aid, not a medical device. follow your operator’s fatigue rules.</p>
       <p class="fine">© aluva</p>
+      <p class="fine">stickers from <a href="https://openmoji.org/">openmoji</a>, cc by-sa 4.0</p>
     </footer>
     <script src="main.js"></script>
   </body>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useCameraPermission } from 'react-native-vision-camera';
 
 import { newRunEntry } from '@/runner/openResult';
@@ -59,9 +59,13 @@ export default function PreCheck() {
   const onCameraChoice = async (v: 'on' | 'off') => {
     if (v === 'off') return setUseCamera(false);
     setUseCamera(true);
-    if (!hasPermission && canRequestPermission) {
-      setBusy(true);
-      await requestPermission().finally(() => setBusy(false));
+    if (!hasPermission) {
+      if (canRequestPermission) {
+        setBusy(true);
+        await requestPermission().finally(() => setBusy(false));
+      } else {
+        void Linking.openSettings();
+      }
     }
   };
 
@@ -110,6 +114,15 @@ export default function PreCheck() {
               : 'Fast daily screen (~15 taps + 10 s eye tracking).'}
           </Text>
         </View>
+        {prefersCamera && !hasPermission && !canRequestPermission && !tierBlocksCamera && (
+          <Button
+            label="Open system settings"
+            variant="secondary"
+            size="md"
+            style={styles.settingsBtn}
+            onPress={() => void Linking.openSettings()}
+          />
+        )}
       </Section>
 
       <Section title="Camera">
@@ -138,6 +151,15 @@ export default function PreCheck() {
               : ''}
           </Text>
         </View>
+        {prefersCamera && !hasPermission && !canRequestPermission && !tierBlocksCamera && (
+          <Button
+            label="Open system settings"
+            variant="secondary"
+            size="md"
+            style={styles.settingsBtn}
+            onPress={() => void Linking.openSettings()}
+          />
+        )}
       </Section>
     </Screen>
   );
@@ -156,4 +178,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   note: { marginTop: space.sm, padding: space.md, borderRadius: radius.md },
+  settingsBtn: { marginTop: space.sm },
 });

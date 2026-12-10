@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
+import { useCameraPermission } from 'react-native-vision-camera';
 
 import { PresetSheet } from '@/components/PresetSheet';
 import type { Mode } from '@/core/types';
@@ -19,17 +20,20 @@ function SwitchRow({
   detail,
   value,
   onChange,
+  onPress,
 }: {
   label: string;
   detail?: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  onPress?: () => void;
 }) {
   const t = useTheme();
   return (
     <Row
       label={label}
       detail={detail}
+      onPress={onPress}
       right={
         <Switch
           value={value}
@@ -48,9 +52,29 @@ export default function Settings() {
   const s = useApp();
   const [, rerender] = useState(0);
   const [presetsOpen, setPresetsOpen] = useState(false);
+  const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
   const tier = s.benchmark?.tier ?? 'A';
   const baseline = getBaseline(tier);
   const identity = getIdentityProfile();
+
+  const cameraEnabled = s.useCamera && hasPermission;
+  const onToggleCamera = async (next: boolean) => {
+    if (!next) {
+      s.setUseCamera(false);
+      return;
+    }
+    if (hasPermission) {
+      s.setUseCamera(true);
+      return;
+    }
+    if (canRequestPermission) {
+      const granted = await requestPermission();
+      s.setUseCamera(granted);
+      return;
+    }
+    s.setUseCamera(true);
+    void Linking.openSettings();
+  };
 
   const confirm = (title: string, message: string, action: string, run: () => void) =>
     Alert.alert(title, message, [
@@ -91,9 +115,16 @@ export default function Settings() {
         <Divider />
         <SwitchRow
           label="Use camera"
-          detail="Eye closure, microsleeps and head nods. Processed on device."
-          value={s.useCamera}
-          onChange={s.setUseCamera}
+          detail={
+            hasPermission
+              ? 'Eye closure, microsleeps and head nods. Processed on device.'
+              : canRequestPermission
+                ? 'Camera permission is needed for eye tracking. Tap to allow.'
+                : 'Camera access is blocked. Tap to open system settings.'
+          }
+          value={cameraEnabled}
+          onChange={onToggleCamera}
+          onPress={hasPermission ? undefined : () => void onToggleCamera(true)}
         />
         <Divider />
         <SwitchRow

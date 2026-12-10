@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useCameraPermission } from 'react-native-vision-camera';
 
@@ -151,9 +151,12 @@ export default function Onboarding() {
     ) : (
       <>
         <Button
-          label={canRequestPermission ? 'Allow camera' : 'Camera blocked in settings'}
-          disabled={!canRequestPermission}
+          label={canRequestPermission ? 'Allow camera' : 'Open system settings'}
           onPress={async () => {
+            if (!canRequestPermission) {
+              void Linking.openSettings();
+              return;
+            }
             const granted = await requestPermission();
             finish(granted);
           }}

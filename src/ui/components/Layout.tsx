@@ -156,7 +156,7 @@ export const Row = memo(function Row({
         </Text>
       )}
       {right}
-      {onPress && <Icon name="chevron-right" size={18} color={t.textTertiary} />}
+      {onPress && !right && <Icon name="chevron-right" size={18} color={t.textTertiary} />}
     </>
   );
   if (!onPress) {

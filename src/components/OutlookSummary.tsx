@@ -13,13 +13,13 @@ export function outlookHeadline(mode: Mode, outlook: Outlook, now: LocalHours): 
     const p = outlook.peakWindow;
     if (!p) return 'No training window left before your next sleep.';
     return p.meetsFloor
-      ? `Peak window ${formatWindow(p, now)}`
-      : `Best available ${formatWindow(p, now)} (below ideal)`;
+      ? `Train ${formatWindow(p, now)}`
+      : `Best hours left ${formatWindow(p, now)}`;
   }
   const r = outlook.riskWindow;
   if (!r) return 'No duty leg in the next 24 hours.';
   const leg = r.leg.label ? ` on ${r.leg.label}` : '';
-  return `Lowest alertness ${formatWindow(r, now)}${leg} · ${RISK_WORD[r.level]}`;
+  return `Least alert ${formatWindow(r, now)}${leg} · ${RISK_WORD[r.level]}`;
 }
 
 export interface OutlookSummaryProps {
@@ -40,8 +40,15 @@ export const OutlookSummary = memo(function OutlookSummary({
   showHeadline = true,
 }: OutlookSummaryProps) {
   const headline = outlookHeadline(mode, outlook, now);
+  const marked = mode === 'athlete' ? outlook.peakWindow : outlook.riskWindow;
+  const note = marked
+    ? mode === 'athlete'
+      ? 'Shaded hours are the best time to train. Higher on the line means more alert. The dot is now, and the bar at the bottom is sleep.'
+      : 'Shaded hours are when you are least alert. Higher on the line means more alert. The dot is now, and the bar at the bottom is sleep.'
+    : 'Higher on the line means more alert. The dot is now, and the bar at the bottom is sleep.';
   return (
     <View style={styles.root}>
+      {showHeadline && <Text variant="bodyStrong">{headline}</Text>}
       <CurveChart
         points={outlook.assessment.curve}
         now={now}
@@ -49,15 +56,10 @@ export const OutlookSummary = memo(function OutlookSummary({
         peak={mode === 'athlete' ? outlook.peakWindow : null}
         risk={mode === 'duty' ? outlook.riskWindow : null}
         height={height}
-        accessibilityLabel={`Alertness curve for the next 24 hours. ${headline}`}
+        accessibilityLabel={`Alertness over the next 24 hours. ${headline}`}
       />
-      {showHeadline && (
-        <Text variant="label" tone="secondary">
-          {headline}
-        </Text>
-      )}
-      <Text variant="caption" tone="tertiary">
-        Higher is fresher. The dot is now. The bar along the bottom is sleep.
+      <Text variant="caption" tone="secondary">
+        {note}
       </Text>
     </View>
   );

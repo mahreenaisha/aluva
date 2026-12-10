@@ -4,10 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { outlookHeadline, OutlookSummary } from '@/components/OutlookSummary';
 import { ReadinessGuide } from '@/components/ReadinessGuide';
-import { dayIndex, formatClock, formatDuration } from '@/core/clock';
+import { dayIndex, formatClock } from '@/core/clock';
 import type { Outlook } from '@/core/evaluate';
 import { verdictLabel, prescriptionFor } from '@/core/prescriptions';
-import { sleepHours } from '@/core/scheduleDraft';
 import type { LocalHours, Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { useCheckContext, useOutlook } from '@/state/context';
@@ -16,7 +15,6 @@ import {
   BandBadge,
   Button,
   IconButton,
-  Row,
   ScoreDial,
   Screen,
   Segmented,
@@ -72,7 +70,6 @@ export default function Home() {
   const onboarded = useApp((s) => s.onboarded);
   const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
-  const draft = useApp((s) => s.drafts[s.mode]);
   const ctx = useCheckContext();
   const outlook = useOutlook(ctx);
   const sessions = useSessions((s) => s.index);
@@ -87,22 +84,6 @@ export default function Home() {
     const day = dayIndex(ctx.now);
     return sessions.find((s) => s.mode === ctx.mode && dayIndex(s.clock) === day);
   }, [sessions, ctx]);
-
-  const scheduleDetail = useMemo(() => {
-    const nights = draft.sleeps.length;
-    if (nights === 0 && draft.trainings.length === 0 && draft.duties.length === 0) {
-      return 'No sleep logged yet · Tap to add';
-    }
-    const avg = nights ? draft.sleeps.reduce((a, s) => a + sleepHours(s), 0) / nights : 0;
-    const parts = [
-      nights === 0
-        ? 'No sleep logged'
-        : `${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`,
-    ];
-    if (ctx.mode === 'athlete') parts.push(`${draft.trainings.length} training`);
-    else parts.push(`${draft.duties.length} duty leg${draft.duties.length === 1 ? '' : 's'}`);
-    return parts.join(' · ');
-  }, [ctx, draft]);
 
   if (!onboarded) return <Redirect href="/onboarding" />;
 
@@ -182,14 +163,10 @@ export default function Home() {
               outlook={outlook}
               now={ctx.now}
               band={today?.band}
-              height={112}
+              height={168}
               showHeadline={Boolean(today)}
             />
           )}
-        </View>
-
-        <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>
-          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.navigate('/schedule')} />
         </View>
       </View>
 
@@ -231,11 +208,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: space.md,
     gap: space.sm,
-  },
-  scheduleCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    overflow: 'hidden',
   },
 });

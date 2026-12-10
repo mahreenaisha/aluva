@@ -32,17 +32,43 @@ export const PARAMS = {
   },
   debt: {
     windowH: 72,
-    /** Effective (quality-weighted) sleep needed per 24 h. */
+    /** Effective (quality-weighted) sleep needed per 24 h for duty / general use. */
     needPerDayH: 7.5,
+    /**
+     * Athletes are scored against 8 h of effective sleep. A clock 8 h night is
+     * already ~7.8 h after circadian quality weighting, so this is a small bump
+     * on a normal night and a real penalty on 6–7 h nights. (Many athletes need
+     * 9 h+; that shows up once the logged nights actually fall short.)
+     */
+    athleteNeedPerDayH: 8,
     pointsPerHour: 1.5,
     maxPoints: 15,
   },
   load: {
-    /** RPE * minutes that maps to L = 1. */
+    /** RPE * minutes that maps to a raw load of 1. */
     athleteNormaliser: 600,
     dutyNightLoad: 0.25,
     /** A duty leg counts as a night turn if it overlaps 00:00-06:00 by this much. */
     nightOverlapH: 1,
+    /**
+     * CNS cost of a session decays exponentially (time constant 36 h, gone
+     * after 72 h) instead of vanishing at a 24 h cliff. Heavy lifting still
+     * costs the next day.
+     */
+    tauH: 36,
+    horizonH: 72,
+    /** Two hard sessions can stack; a single huge session cannot run away. */
+    cap: 1.5,
+  },
+  chronotype: {
+    /** Nocturnal sleep must cover at least this much of 00:00–06:00 to count. */
+    minNightOverlapH: 2,
+    /** Ignore naps when estimating the body clock. */
+    minSleepH: 4,
+    /** Need this many real nights before shifting the population clock. */
+    minNights: 2,
+    /** Hours the phase may move from the 03:00 / 17:00 reference. */
+    maxShiftH: 2.5,
   },
   simulation: {
     stepH: 0.25,
@@ -82,9 +108,16 @@ export const PARAMS = {
     populationBaseMs: 300,
     baselineMinSessions: 3,
     baselineWindowDays: 7,
+    /** Sessions with more lapses than this are left out of the personal baseline. */
+    baselineMaxLapses: 1,
     minValidTrials: 8,
     baselineMaxIqrMs: 120,
     baselineMaxAbovePriorMs: 80,
+    /**
+     * Noise floor for a ~60 s median (about 1.5 standard errors at n ≈ 12 and
+     * an RT spread of ~40 ms). Slowing inside this band is not scored.
+     */
+    slowingDeadbandMs: 30,
   },
   goNoGo: {
     noGoProbability: 0.2,
@@ -97,10 +130,16 @@ export const PARAMS = {
     withCamera: { schedule: 0.35, pvt: 0.35, ocular: 0.3 },
     withoutCamera: { schedule: 0.45, pvt: 0.55 },
     hardRed: { microsleeps: 1, perclos: 15, lapses: 4 },
+    /**
+     * Athlete mode will not force Red on one noisy channel. These thresholds
+     * are severe enough to stand alone; anything milder needs a second signal
+     * (eyes, lapses, or a schedule already under 50).
+     */
+    athleteSevere: { microsleeps: 2, perclos: 25, lapses: 6 },
     bands: { green: 75, amber: 50 },
   },
   scoring: {
-    pvt: { perMsSlowing: 0.6, perLapse: 12, perCommission: 10, perFalseStart: 5 },
+    pvt: { perMsSlowing: 0.6, perLapse: 12, perCommission: 10, perFalseStart: 5, perOmission: 8 },
     ocular: { perclosFree: 4, perPerclos: 4.5, perMicrosleep: 35, perHeadNod: 15 },
   },
   timeline: {

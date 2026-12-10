@@ -57,8 +57,9 @@ describe('baseline', () => {
     expect(b.calibrating).toBe(true);
   });
 
-  it('uses the personal median once calibrated', () => {
-    expect(computeBaseline([250, 260, 300, 270], 300)).toEqual({ baseMs: 265, sessions: 4, calibrating: false });
+  it('uses the faster half once calibrated, so a tired week cannot become normal', () => {
+    expect(computeBaseline([250, 260, 300, 270], 300)).toEqual({ baseMs: 255, sessions: 4, calibrating: false });
+    expect(computeBaseline([230, 240, 310, 320], 350).baseMs).toBe(235);
   });
 
   it('clamps personal baseline upward at the device-tier prior to prevent sandbagging', () => {
@@ -77,6 +78,10 @@ describe('baseline', () => {
 
     const lapsed = analyzePvt(run(pvtTrials([250, 255, 260, 265, 252, 258, 262, 264, null, null, null, null])), 300);
     expect(isBaselineEligible(lapsed, 300)).toBe(false);
+
+    const twoLapses = analyzePvt(run(pvtTrials([250, 255, 260, 265, 252, 258, 262, 264, null, null])), 300);
+    expect(twoLapses.lapses).toBe(2);
+    expect(isBaselineEligible(twoLapses, 300)).toBe(false);
   });
 
   it('lapse threshold is max(500, base + 180)', () => {
@@ -103,9 +108,28 @@ describe('PVT analysis', () => {
     expect(r.falseStarts).toBe(2);
     expect(r.commissions).toBe(1);
     expect(r.omissions).toBe(1);
-    expect(r.medianRtMs).toBe(347.5);
-    // 100 - 0.6*67.5 - 12*2 - 10 - 5*2
-    expect(r.score).toBeCloseTo(15.5, 5);
+    expect(r.medianRtMs).toBe(345);
+    // Lapse (620) is excluded from the median. Slowing above the 30 ms deadband:
+    // 100 - 0.6*(65-30) - 12*2 - 10 - 5*2 - 8*1 omission
+    expect(r.score).toBeCloseTo(27, 5);
+  });
+
+  it('ignores slowing inside the 30 ms noise floor', () => {
+    const inside = analyzePvt(run(pvtTrials([305, 310, 308, 312, 306, 309, 311, 307])), 280);
+    expect(inside.deltaRtMs).toBeGreaterThan(0);
+    expect(inside.deltaRtMs).toBeLessThanOrEqual(30);
+    expect(inside.score).toBe(100);
+
+    const outside = analyzePvt(run(pvtTrials([330, 330, 330, 330, 330, 330, 330, 330])), 280);
+    expect(outside.score).toBeCloseTo(100 - 0.6 * (50 - 30), 5);
+  });
+
+  it('does not let one lapse pull the speed median', () => {
+    const clean = analyzePvt(run(pvtTrials([280, 280, 280, 280, 280, 280, 280, 280])), 280);
+    const oneLapse = analyzePvt(run(pvtTrials([280, 280, 280, 280, 280, 280, 280, 700])), 280);
+    expect(oneLapse.medianRtMs).toBe(clean.medianRtMs);
+    expect(oneLapse.lapses).toBe(1);
+    expect(oneLapse.score).toBe(88);
   });
 });
 
@@ -165,21 +189,80 @@ describe('fusion', () => {
     expect(f.score).toBe(Math.round(0.45 * 80 + 0.55 * 90));
   });
 
-  it('forces RED on a microsleep regardless of the average', () => {
+  it('holds an athlete at Amber for one microsleep when the other checks are fresh', () => {
     const f = fuseReadiness({
       mode: 'athlete',
       scheduleScore: 95,
       pvt: pvt(100),
       ocular: ocular({ microsleeps: 1, score: 65 }),
     });
-    expect(f.band).toBe('RED');
+    expect(f.band).toBe('AMBER');
+    expect(f.athleteGuarded).toBe(true);
     expect(f.overrides).toContain('microsleep');
+    expect(f.score).toBeLessThanOrEqual(74);
+    expect(f.score).toBeGreaterThanOrEqual(50);
+  });
+
+  it('still forces RED for a duty microsleep', () => {
+    const f = fuseReadiness({
+      mode: 'duty',
+      scheduleScore: 95,
+      pvt: pvt(100),
+      ocular: ocular({ microsleeps: 1, score: 65 }),
+    });
+    expect(f.band).toBe('RED');
+    expect(f.athleteGuarded).toBe(false);
     expect(f.score).toBeLessThanOrEqual(49);
   });
 
-  it('forces RED on PERCLOS >= 15% and on 4+ lapses', () => {
-    expect(fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(100), ocular: ocular({ perclos: 16 }) }).band).toBe('RED');
-    expect(fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(60, 4), ocular: null }).band).toBe('RED');
+  it('forces athlete RED when two channels agree, or one signal is severe', () => {
+    const agreed = fuseReadiness({
+      mode: 'athlete',
+      scheduleScore: 95,
+      pvt: pvt(60, 4),
+      ocular: ocular({ microsleeps: 1, score: 65 }),
+    });
+    expect(agreed.band).toBe('RED');
+    expect(agreed.athleteGuarded).toBe(false);
+
+    const severe = fuseReadiness({
+      mode: 'athlete',
+      scheduleScore: 95,
+      pvt: pvt(100),
+      ocular: ocular({ microsleeps: 2, score: 30 }),
+    });
+    expect(severe.band).toBe('RED');
+
+    const manyLapses = fuseReadiness({
+      mode: 'athlete',
+      scheduleScore: 95,
+      pvt: pvt(40, 6),
+      ocular: null,
+    });
+    expect(manyLapses.band).toBe('RED');
+  });
+
+  it('does not force athlete RED on PERCLOS or 4 lapses alone', () => {
+    expect(
+      fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(100), ocular: ocular({ perclos: 16 }) }).band,
+    ).toBe('AMBER');
+    expect(fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(60, 4), ocular: null }).band).toBe('AMBER');
+    expect(fuseReadiness({ mode: 'duty', scheduleScore: 95, pvt: pvt(60, 4), ocular: null }).band).toBe('RED');
+  });
+
+  it('down-weights a short reaction sample so a few lucky taps cannot hide a bad schedule', () => {
+    const thin = pvt(100);
+    const f = fuseReadiness({
+      mode: 'athlete',
+      scheduleScore: 40,
+      pvt: { ...thin, validTrials: 4, lapses: 0 },
+      ocular: null,
+    });
+    expect(f.pvtAdequacy).toBe(0.5);
+    expect(f.weights.pvt).toBeCloseTo(0.55 * 0.5);
+    expect(f.weights.schedule).toBeCloseTo(0.45 + 0.55 * 0.5);
+    expect(f.score).toBe(Math.round(0.725 * 40 + 0.275 * 100));
+    expect(f.score).toBeLessThan(Math.round(0.45 * 40 + 0.55 * 100));
   });
 
   it('caps duty mode at CAUTION without trusted camera evidence', () => {

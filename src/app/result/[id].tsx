@@ -29,15 +29,28 @@ import { TIERS } from '@/vision/deviceTier';
 
 function notesFor(f: FusionResult, s: SessionDetail): string[] {
   const notes: string[] = [];
+  const forced = !f.athleteGuarded;
   if (f.overrides.includes('microsleep')) {
     const n = s.ocular?.microsleeps ?? 1;
-    notes.push(`${n} microsleep${n === 1 ? '' : 's'} detected (eyes closed 500 ms or longer). Hard override to Red.`);
+    notes.push(
+      forced
+        ? `${n} microsleep${n === 1 ? '' : 's'} detected (eyes closed 500 ms or longer). Hard override to Red.`
+        : `${n} long eye closure. Other checks did not agree, so this was not forced to Red.`,
+    );
   }
   if (f.overrides.includes('perclos')) {
-    notes.push(`Eyes closed ${formatPct(s.ocular?.perclos)} of the time (PERCLOS). Hard override to Red.`);
+    notes.push(
+      forced
+        ? `Eyes closed ${formatPct(s.ocular?.perclos)} of the time (PERCLOS). Hard override to Red.`
+        : `Eyes were closed ${formatPct(s.ocular?.perclos)} of the time. Other checks did not agree, so this was not forced to Red.`,
+    );
   }
   if (f.overrides.includes('lapses')) {
-    notes.push(`${s.pvt.lapses} attention lapses. Hard override to Red.`);
+    notes.push(
+      forced
+        ? `${s.pvt.lapses} attention lapses. Hard override to Red.`
+        : `${s.pvt.lapses} attention lapses. Other checks did not agree, so this was not forced to Red.`,
+    );
   }
   if (f.overrides.includes('liveness')) {
     notes.push('Liveness check failed (no natural blinks or eyes did not follow targets). Hard override to Red.');
@@ -62,18 +75,27 @@ function identityLabel(status: FusionResult['identityStatus']): string {
   return 'Not checked';
 }
 
+function weightNote(s: SessionDetail, base: string): string {
+  const adequacy = s.fusion.pvtAdequacy ?? 1;
+  if (adequacy >= 1) return base;
+  return `${base} Reaction time was down-weighted to ${Math.round(adequacy * 100)}% of its usual share because there were too few usable taps.`;
+}
+
 function confidenceNote(s: SessionDetail): string {
   const o = s.ocular;
-  if (!o) return 'Camera not used. Weighted 45% schedule, 55% reaction time.';
+  if (!o) return weightNote(s, 'Camera not used. Weighted 45% schedule, 55% reaction time.');
   if (!s.fusion.cameraTrusted) {
     const why = s.fusion.overrides.includes('identity')
       ? 'face profile did not match'
       : o.liveness === 'failed'
         ? 'liveness check failed'
         : `camera confidence ${formatPct(o.wCam)}`;
-    return `Eye data not used (${why}). Weighted 45% schedule, 55% reaction time.`;
+    return weightNote(s, `Eye data not used (${why}). Weighted 45% schedule, 55% reaction time.`);
   }
-  return `Camera confidence ${formatPct(o.wCam)}. Weighted 35% schedule, 35% reaction, 30% eyes.`;
+  return weightNote(
+    s,
+    `Camera confidence ${formatPct(o.wCam)}. Weighted 35% schedule, 35% reaction, 30% eyes.`,
+  );
 }
 
 export default function Result() {

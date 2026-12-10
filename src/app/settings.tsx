@@ -114,7 +114,7 @@ export default function Settings() {
           detail={
             baseline.calibrating
               ? `Calibrating: ${baseline.sessions} of 3 checks. Using a ${tier}-tier prior until then.`
-              : `${baseline.sessions} checks in the last 7 days on ${deviceKey}`
+              : `Faster half of recent checks on ${deviceKey}. Tired checks are left out.`
           }
           value={formatMs(baseline.baseMs)}
         />

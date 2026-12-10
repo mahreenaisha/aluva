@@ -88,7 +88,8 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
 
     const updated = getBaseline('A', now);
     expect(updated.sessions).toBe(3);
-    expect(updated.baseMs).toBeCloseTo(250, 5);
+    // Faster half of 240, 250, 260 — the 260 ms check does not pull the reference up.
+    expect(updated.baseMs).toBeCloseTo(245, 5);
 
     resetBaseline();
     expect(getBaseline('A', now).sessions).toBe(0);

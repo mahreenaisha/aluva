@@ -205,9 +205,12 @@ Three sub-scores are combined:
 
 Rules on top of the weighted score:
 
-- **Hard Red:** any microsleep (eyes closed 500 ms or longer), high PERCLOS, or 4 or more lapses forces Red.
+- **Duty hard Red:** any microsleep (eyes closed 500 ms or longer), high PERCLOS, or 4 or more lapses forces Red. Failed liveness or a face mismatch does too.
+- **Athlete guard:** one of those signals alone caps the result at Amber. Red still happens when two channels agree (eyes and reaction, or reaction and a bad schedule), or when the signal is severe (2 microsleeps, PERCLOS at 25% or more, 6 or more lapses).
+- **Short tests count for less.** Fewer than 8 usable taps cuts the reaction weight and gives the rest to the schedule, so a few lucky or unlucky taps cannot swing the verdict.
+- **Noise floor:** slowing of 30 ms or less versus your baseline is not scored. A lapse is counted once, not also folded into the median.
 - **Duty-mode cap:** without trustworthy camera evidence, the best Duty verdict is Caution. This stops someone covering the camera to hide fatigue.
-- **Personal baseline:** reaction times are compared to your own last 7 days on this phone. For the first 3 checks, a device-class default is blended in.
+- **Personal baseline:** the faster half of recent checks on this phone, with tired or erratic checks left out. For the first 3 clean checks, a device-class default is blended in. Athletes are scored against 8 h of effective sleep rather than 7.5 h, and a hard session still costs readiness the next day.
 
 Bands: Green is 75 or above, Amber is 50–74, and Red is below 50. All thresholds live in `src/core/params.ts`.
 

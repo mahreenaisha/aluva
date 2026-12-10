@@ -44,7 +44,7 @@ export function findPeakWindow(trace: Trace, now: LocalHours): PeakWindow | null
         break;
       }
       const w = lastWake(trace.sleeps, t);
-      value += circadianPrimary(t) - sleepInertia(w == null ? null : t - w);
+      value += circadianPrimary(t - trace.phaseOffsetH) - sleepInertia(w == null ? null : t - w);
       minScore = Math.min(minScore, trace.scoreAt(t));
     }
     if (!awake) continue;

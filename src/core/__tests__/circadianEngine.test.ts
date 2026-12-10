@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   assessSchedule,
   buildTrace,
+  chronotypeOffsetHours,
   circadian,
+  effectiveSleep,
   isNightLeg,
   loadAt,
   sleepDebt,
@@ -65,10 +67,43 @@ describe('circadian primitives', () => {
     expect(isNightLeg({ signOn: at(0, 8), signOff: at(0, 16) })).toBe(false);
   });
 
-  it('normalises training load and caps it at 1', () => {
-    const s: Schedule = { sleeps: [], trainings: [{ at: at(0, 18), rpe: 9, durationMin: 90 }], duties: [] };
-    expect(loadAt(s, at(0, 20))).toBe(1);
-    expect(loadAt(s, at(1, 19))).toBe(0);
+  it('decays training load over 72 h and lets two sessions stack', () => {
+    const one: Schedule = { sleeps: [], trainings: [{ at: at(0, 18), rpe: 9, durationMin: 90 }], duties: [] };
+    const soon = loadAt(one, at(0, 20));
+    const nextDay = loadAt(one, at(1, 20));
+    expect(soon).toBeGreaterThan(1);
+    expect(soon).toBeLessThanOrEqual(1.5);
+    expect(nextDay).toBeGreaterThan(0.4);
+    expect(nextDay).toBeLessThan(soon);
+    expect(loadAt(one, at(0, 18) + 80)).toBe(0);
+
+    const two: Schedule = {
+      sleeps: [],
+      trainings: [
+        { at: at(0, 8), rpe: 8, durationMin: 60 },
+        { at: at(0, 18), rpe: 8, durationMin: 60 },
+      ],
+      duties: [],
+    };
+    expect(loadAt(two, at(0, 18.5))).toBeGreaterThan(1);
+  });
+
+  it('does not double-count overlapping sleep', () => {
+    const overlapped: SleepEpisode[] = [
+      { start: at(-1, 23), end: at(0, 7) },
+      { start: at(-1, 23), end: at(0, 7) },
+    ];
+    const once: SleepEpisode[] = [{ start: at(-1, 23), end: at(0, 7) }];
+    expect(effectiveSleep(overlapped, at(-1, 20), at(0, 10))).toBeCloseTo(
+      effectiveSleep(once, at(-1, 20), at(0, 10)),
+      5,
+    );
+  });
+
+  it('shifts the clock earlier for habitual early nights and ignores daytime sleep', () => {
+    const early = [-3, -2, -1].map((day) => ({ start: at(day, 21.5), end: at(day + 1, 5.5) }));
+    expect(chronotypeOffsetHours(early)).toBeCloseTo(-1.5, 5);
+    expect(chronotypeOffsetHours(pilot.sleeps)).toBe(0);
   });
 });
 
@@ -120,6 +155,35 @@ describe('windows', () => {
     expect(startH).toBeGreaterThanOrEqual(15);
     expect(w.end % 24).toBeLessThanOrEqual(20);
     expect(w.end - w.start).toBeCloseTo(2.5);
+  });
+
+  it('charges athletes a higher sleep need than duty mode on the same short nights', () => {
+    const short: Schedule = {
+      sleeps: [night(-3, 0, 7), night(-2, 0, 7), night(-1, 0, 7)],
+      trainings: [],
+      duties: [],
+    };
+    const t = at(0, 16);
+    const athlete = assessSchedule(short, t, 'athlete');
+    const duty = assessSchedule(short, t, 'duty');
+    expect(athlete.debt).toBeGreaterThan(duty.debt);
+    const morning = assessSchedule(rested, at(0, 10), 'athlete');
+    expect(morning.score).toBeGreaterThanOrEqual(75);
+    expect(morning.debt).toBeLessThan(2);
+  });
+
+  it('moves the peak window earlier for an early sleeper', () => {
+    const now = at(0, 9);
+    const early: Schedule = {
+      sleeps: [-3, -2, -1].map((day) => ({ start: at(day, 21.5), end: at(day + 1, 5.5) })),
+      trainings: [],
+      duties: [],
+      plannedBedtime: at(0, 21.5),
+    };
+    const usual = findPeakWindow(buildTrace(rested, now), now)!;
+    const shifted = findPeakWindow(buildTrace(early, now), now)!;
+    expect(shifted.start).toBeLessThan(usual.start);
+    expect(usual.start - shifted.start).toBeCloseTo(1.5, 1);
   });
 
   it('peak window starts now when already in the peak phase', () => {

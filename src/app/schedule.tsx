@@ -102,13 +102,24 @@ function Timeline72h({
   mode: Mode;
 }) {
   const t = useTheme();
-  const [width, setWidth] = useState(0);
+  const [trackWidth, setTrackWidth] = useState(0);
   const band = bandForScore(score);
   const winStart = now - 72;
-  const xFor = (h: number) => Math.max(0, Math.min(width, ((h - winStart) / 72) * width));
+  const xFor = (h: number) => Math.max(0, Math.min(trackWidth, ((h - winStart) / 72) * trackWidth));
 
-  const height = 28;
+  const trackH = 16;
   const tickHours = [now - 48, now - 24];
+
+  const renderTrackBase = () => (
+    <>
+      <Rect x={0} y={3} width={trackWidth} height={10} rx={5} fill={t.hairline} opacity={0.55} />
+      {tickHours.map((th) => {
+        const x = xFor(th);
+        return <Line key={th} x1={x} y1={1} x2={x} y2={15} stroke={t.hairline} strokeWidth={1} />;
+      })}
+      <Line x1={trackWidth - 1} y1={1} x2={trackWidth - 1} y2={15} stroke={t.textSecondary} strokeWidth={1.2} />
+    </>
+  );
 
   return (
     <View style={[styles.summaryCard, { backgroundColor: t.surface }]}>
@@ -136,83 +147,103 @@ function Timeline72h({
 
       <View
         style={styles.timelineWrap}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         accessible
         accessibilityLabel={`72 hour timeline, ${formatDuration(sleep72h)} sleep logged`}
       >
-        {width > 0 && (
-          <Svg width={width} height={height}>
-            <Rect x={0} y={8} width={width} height={12} rx={6} fill={t.hairline} opacity={0.55} />
-            {tickHours.map((th) => {
-              const x = xFor(th);
-              return <Line key={th} x1={x} y1={4} x2={x} y2={24} stroke={t.hairline} strokeWidth={1} />;
-            })}
-            {schedule.sleeps.map((s, idx) => {
-              const x1 = xFor(Math.max(winStart, s.start));
-              const x2 = xFor(Math.min(now, s.end));
-              if (x2 <= x1) return null;
-              return (
-                <Rect
-                  key={`sl-${idx}`}
-                  x={x1}
-                  y={8}
-                  width={Math.max(3, x2 - x1)}
-                  height={12}
-                  rx={4}
-                  fill={t.primary}
-                  opacity={0.85}
-                />
-              );
-            })}
-            {mode === 'athlete' &&
-              schedule.trainings.map((tr, idx) => {
-                if (tr.at < winStart || tr.at > now) return null;
-                const x = xFor(tr.at);
-                return (
-                  <Rect
-                    key={`tr-${idx}`}
-                    x={Math.max(0, x - 2)}
-                    y={3}
-                    width={4}
-                    height={22}
-                    rx={2}
-                    fill={t.band[band]}
-                  />
-                );
-              })}
-            {mode === 'duty' &&
-              schedule.duties.map((d, idx) => {
-                const x1 = xFor(Math.max(winStart, d.signOn));
-                const x2 = xFor(Math.min(now, d.signOff));
-                if (x2 <= x1) return null;
-                return (
-                  <Rect
-                    key={`du-${idx}`}
-                    x={x1}
-                    y={21}
-                    width={Math.max(3, x2 - x1)}
-                    height={4}
-                    rx={2}
-                    fill={t.band[band]}
-                  />
-                );
-              })}
-            <Line x1={width - 1} y1={2} x2={width - 1} y2={26} stroke={t.text} strokeWidth={1.5} />
-          </Svg>
-        )}
-        <View style={styles.timelineLabels}>
-          <Text variant="caption" tone="tertiary">
-            72h ago
+        <View style={styles.timelineRow}>
+          <Text variant="caption" tone="secondary" style={styles.trackLabel}>
+            Sleep
           </Text>
-          <Text variant="caption" tone="tertiary">
-            48h
+          <View style={styles.flex} onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
+            {trackWidth > 0 && (
+              <Svg width={trackWidth} height={trackH}>
+                {renderTrackBase()}
+                {schedule.sleeps.map((s, idx) => {
+                  const x1 = xFor(Math.max(winStart, s.start));
+                  const x2 = xFor(Math.min(now, s.end));
+                  if (x2 <= x1) return null;
+                  return (
+                    <Rect
+                      key={`sl-${idx}`}
+                      x={x1}
+                      y={3}
+                      width={Math.max(4, x2 - x1)}
+                      height={10}
+                      rx={4}
+                      fill={t.accent}
+                    />
+                  );
+                })}
+              </Svg>
+            )}
+          </View>
+        </View>
+
+        <View style={styles.timelineRow}>
+          <Text variant="caption" tone="secondary" style={styles.trackLabel}>
+            {mode === 'athlete' ? 'Training' : 'Duty'}
           </Text>
-          <Text variant="caption" tone="tertiary">
-            24h
-          </Text>
-          <Text variant="caption" tone="secondary">
-            Now
-          </Text>
+          <View style={styles.flex}>
+            {trackWidth > 0 && (
+              <Svg width={trackWidth} height={trackH}>
+                {renderTrackBase()}
+                {mode === 'athlete' &&
+                  schedule.trainings.map((tr, idx) => {
+                    const start = tr.at;
+                    const end = tr.at + tr.durationMin / 60;
+                    if (end <= winStart || start >= now) return null;
+                    const x1 = xFor(Math.max(winStart, start));
+                    const x2 = xFor(Math.min(now, end));
+                    return (
+                      <Rect
+                        key={`tr-${idx}`}
+                        x={Math.min(trackWidth - 6, x1)}
+                        y={2}
+                        width={Math.max(6, x2 - x1)}
+                        height={12}
+                        rx={3}
+                        fill={t.primary}
+                      />
+                    );
+                  })}
+                {mode === 'duty' &&
+                  schedule.duties.map((d, idx) => {
+                    const x1 = xFor(Math.max(winStart, d.signOn));
+                    const x2 = xFor(Math.min(now, d.signOff));
+                    if (x2 <= x1) return null;
+                    return (
+                      <Rect
+                        key={`du-${idx}`}
+                        x={x1}
+                        y={3}
+                        width={Math.max(4, x2 - x1)}
+                        height={10}
+                        rx={4}
+                        fill={t.primary}
+                      />
+                    );
+                  })}
+              </Svg>
+            )}
+          </View>
+        </View>
+
+        <View style={styles.timelineRow}>
+          <View style={styles.trackLabel} />
+          <View style={[styles.flex, styles.timelineLabels]}>
+            <Text variant="caption" tone="tertiary">
+              72h ago
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              48h
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              24h
+            </Text>
+            <Text variant="caption" tone="secondary">
+              Now
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -859,6 +890,8 @@ const styles = StyleSheet.create({
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   summaryRight: { gap: 2 },
   timelineWrap: { gap: space.xs },
+  timelineRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  trackLabel: { width: 58 },
   timelineLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   entryRow: {
     flexDirection: 'row',

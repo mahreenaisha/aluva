@@ -14,7 +14,6 @@ import { useCheckContext, useOutlook } from '@/state/context';
 import { reloadSessions, useSessions } from '@/storage/sessionStore';
 import {
   BandBadge,
-  Button,
   IconButton,
   Row,
   ScoreDial,
@@ -70,7 +69,6 @@ const MODES = [
 export default function Home() {
   const t = useTheme();
   const onboarded = useApp((s) => s.onboarded);
-  const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
   const activatePreset = useApp((s) => s.activatePreset);
   const draft = useApp((s) => s.drafts[s.mode]);
@@ -121,31 +119,13 @@ export default function Home() {
       </Text>
       <View style={styles.headerIcons}>
         <IconButton icon="help" label="Help" onPress={() => setGuideOpen(true)} />
-        <IconButton icon="history" label="History" onPress={() => router.push('/history')} />
         <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
       </View>
     </View>
   );
 
   return (
-    <Screen
-      header={header}
-      footer={
-        <Button
-          label={
-            ctx.preset
-              ? deepCheck
-                ? 'Start 3-min check (demo)'
-                : 'Start 60s check (demo)'
-              : deepCheck
-                ? 'Start 3-min check'
-                : 'Start 60s check'
-          }
-          onPress={() => router.push('/check/precheck')}
-          accessibilityHint="Opens the check instructions"
-        />
-      }
-    >
+    <Screen header={header} insetBottom={false}>
       <Segmented
         options={MODES}
         value={ctx.mode}

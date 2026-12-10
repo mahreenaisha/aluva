@@ -6,7 +6,7 @@ import { useCameraPermission } from 'react-native-vision-camera';
 
 import type { Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
-import { Button, Icon, Screen, Text, radius, space, useTheme, type IconName } from '@/ui';
+import { Button, Header, Icon, Screen, Text, radius, space, useTheme, type IconName } from '@/ui';
 
 const enter = FadeIn.duration(240).reduceMotion(ReduceMotion.System);
 
@@ -168,14 +168,10 @@ export default function Onboarding() {
 
   return (
     <Screen
-      footer={
-        <>
-          {footer}
-          {step > 0 && (
-            <Button label="Back" variant="ghost" size="md" onPress={() => setStep(step - 1)} />
-          )}
-        </>
+      header={
+        step > 0 ? <Header onBack={() => setStep(step - 1)} /> : <View style={styles.navSpacer} />
       }
+      footer={footer}
     >
       <View style={styles.top}>{dots}</View>
       <Animated.View key={step} entering={enter} style={styles.body}>
@@ -187,7 +183,8 @@ export default function Onboarding() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  top: { paddingTop: space.xl, paddingBottom: space.xxl },
+  navSpacer: { height: 52 },
+  top: { paddingTop: space.sm, paddingBottom: space.xxl },
   dots: { flexDirection: 'row', gap: space.xs },
   dot: { width: 22, height: 3, borderRadius: 2 },
   body: { gap: space.lg },

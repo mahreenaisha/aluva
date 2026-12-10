@@ -25,10 +25,10 @@ const LETTERS = [
   'M862,262 H802 V166.5 A41,39 0 1 0 784,198.8 V262.4 A101,98.5 0 1 1 862,166.5 Z',
 ] as const;
 
-const STAGGER_MS = 65;
-const LETTER_IN_MS = 200;
-const HOLD_MS = 280;
-const FADE_OUT_MS = 220;
+const STAGGER_MS = 180;
+const LETTER_IN_MS = 480;
+const HOLD_MS = 1400;
+const FADE_OUT_MS = 560;
 
 function AnimatedGlyph({ path, index, active }: { path: string; index: number; active: boolean }) {
   const progress = useSharedValue(0);
@@ -50,7 +50,7 @@ function AnimatedGlyph({ path, index, active }: { path: string; index: number; a
   const style = useAnimatedStyle(() => ({
     opacity: progress.get(),
     transform: [
-      { translateY: (1 - progress.get()) * 16 },
+      { translateY: (1 - progress.get()) * 22 },
       { scale: 0.92 + progress.get() * 0.08 },
     ],
   }));
@@ -64,7 +64,7 @@ function AnimatedGlyph({ path, index, active }: { path: string; index: number; a
   );
 }
 
-/** Fast letter-by-letter splash reveal of the `aluva` wordmark before showing the loaded app. */
+/** Slow letter-by-letter splash reveal of the `aluva` wordmark before showing the loaded app. */
 export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const { width } = useWindowDimensions();
   const [active, setActive] = useState(false);

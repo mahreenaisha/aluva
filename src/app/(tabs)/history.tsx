@@ -111,14 +111,14 @@ export default function History() {
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top }]}>
-      <Header title="History" onBack={() => router.back()} />
+      <Header title="History" />
       <FlatList
         data={summary.sessions}
         keyExtractor={(s) => s.id}
         renderItem={({ item }) => <SessionRow s={item} now={now} />}
         ItemSeparatorComponent={Divider}
         ListHeaderComponent={header}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + space.xl }]}
+        contentContainerStyle={[styles.list, { paddingBottom: space.xl }]}
         initialNumToRender={12}
         windowSize={5}
         removeClippedSubviews

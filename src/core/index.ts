@@ -1,6 +1,6 @@
 export * from './circadianEngine';
 export * from './clock';
-export * from './demoPresets';
+export * from './demoSeed';
 export * from './evaluate';
 export * from './ocularGeometry';
 export * from './params';

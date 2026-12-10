@@ -42,7 +42,6 @@ function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
         <Text variant="body">{formatSessionDate(s.clock, now)}</Text>
         <Text variant="caption" tone="secondary">
           {modeLabel(s.mode)} · {verdictLabel(s.mode, s.band)}
-          {s.source === 'scripted' ? ' · demo' : ''}
           {s.deep ? ' · 3-min' : ''}
         </Text>
       </View>
@@ -59,7 +58,6 @@ export default function History() {
   const insets = useSafeAreaInsets();
   const now = useRealNow();
   const mode = useApp((s) => s.mode);
-  const demoMode = useApp((s) => s.demoMode);
   const index = useSessions((s) => s.index);
   const [range, setRange] = useState<'7' | '30'>('7');
   useFocusEffect(
@@ -69,8 +67,8 @@ export default function History() {
   );
 
   const summary = useMemo(
-    () => summarizeHistory(index, mode, now, Number(range), demoMode),
-    [index, mode, demoMode, now, range],
+    () => summarizeHistory(index, mode, now, Number(range)),
+    [index, mode, now, range],
   );
 
   const header = (

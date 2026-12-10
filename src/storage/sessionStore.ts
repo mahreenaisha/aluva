@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 
-import type { PresetId } from '@/core/demoPresets';
 import type { PeakWindow, RiskWindow } from '@/core/peakWindow';
 import type { Baseline } from '@/core/pvtAnalyzer';
 import type {
@@ -26,8 +25,6 @@ export interface SessionSummary {
   mode: Mode;
   score: number;
   band: Band;
-  source: 'live' | 'scripted';
-  presetId: PresetId | null;
   cameraTrusted: boolean;
   deep: boolean;
 }
@@ -82,8 +79,6 @@ export function saveSession(detail: SessionDetail): void {
     mode: detail.mode,
     score: detail.score,
     band: detail.band,
-    source: detail.source,
-    presetId: detail.presetId,
     cameraTrusted: detail.cameraTrusted,
     deep: detail.deep,
   };
@@ -97,6 +92,38 @@ export function saveSession(detail: SessionDetail): void {
 
 export function loadSession(id: string): SessionDetail | null {
   return readJson<SessionDetail | null>(detailKey(id), null);
+}
+
+export function exportAllSessions(): SessionDetail[] {
+  const index = readJson<SessionSummary[]>(INDEX_KEY, []);
+  const out: SessionDetail[] = [];
+  for (const s of index) {
+    const detail = loadSession(s.id);
+    if (detail) out.push(detail);
+  }
+  return out;
+}
+
+export function replaceSessions(details: readonly SessionDetail[]): void {
+  clearSessions();
+  const kept = [...details]
+    .sort((a, b) => b.clock - a.clock || b.createdAt - a.createdAt)
+    .slice(0, MAX_SESSIONS);
+  const index: SessionSummary[] = kept.map((d) => {
+    writeJson(detailKey(d.id), d);
+    return {
+      id: d.id,
+      createdAt: d.createdAt,
+      clock: d.clock,
+      mode: d.mode,
+      score: d.score,
+      band: d.band,
+      cameraTrusted: d.cameraTrusted,
+      deep: d.deep,
+    };
+  });
+  writeJson(INDEX_KEY, index);
+  useSessions.setState({ index });
 }
 
 export function clearSessions(): void {

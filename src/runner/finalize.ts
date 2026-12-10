@@ -21,17 +21,15 @@ export interface FinalizeInput {
   expectedFps: number;
   baseline: Baseline;
   device: SessionDevice;
-  source: 'live' | 'scripted';
   deep: boolean;
   faceSigs?: readonly FaceSignature[];
 }
 
 function resolveIdentity(
-  source: 'live' | 'scripted',
   samples: SampleBuffer | null,
   faceSigs: readonly FaceSignature[] | undefined,
 ): IdentityStatus {
-  if (source !== 'live' || !samples || !faceSigs) return 'not_checked';
+  if (!samples || !faceSigs) return 'not_checked';
   const sig = aggregateFaceSignatures(faceSigs);
   if (!sig) return 'not_checked';
   const enrolled = getIdentityProfile();
@@ -45,7 +43,7 @@ function resolveIdentity(
 /** Scores a finished run, persists it, and feeds the device baseline. Returns the session id. */
 export function finalizeSession(input: FinalizeInput): string {
   const { ctx } = input;
-  const identityStatus = resolveIdentity(input.source, input.samples, input.faceSigs);
+  const identityStatus = resolveIdentity(input.samples, input.faceSigs);
   const evaluation = evaluateSession({
     mode: ctx.mode,
     schedule: ctx.schedule,
@@ -66,8 +64,6 @@ export function finalizeSession(input: FinalizeInput): string {
     mode: ctx.mode,
     score: Math.round(f.score),
     band: f.band,
-    source: input.source,
-    presetId: ctx.preset?.id ?? null,
     cameraTrusted: f.cameraTrusted,
     deep: input.deep,
     schedule: ctx.schedule,
@@ -84,7 +80,6 @@ export function finalizeSession(input: FinalizeInput): string {
 
   const pvt = evaluation.pvt;
   if (
-    input.source === 'live' &&
     identityStatus !== 'mismatch' &&
     isBaselineEligible(pvt, priorForTier(input.device.tier))
   ) {

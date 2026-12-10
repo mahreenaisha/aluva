@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { toLocalHours } from '@/core/clock';
-import type { PresetId } from '@/core/demoPresets';
 import {
   emptyDraft,
   isUntouchedDefaultDraft,
@@ -23,23 +22,21 @@ export interface Benchmark {
 export interface AppState {
   onboarded: boolean;
   mode: Mode;
-  demoMode: boolean;
+  demoData: boolean;
   showHud: boolean;
   useCamera: boolean;
   deepCheck: boolean;
   benchmark: Benchmark | null;
   drafts: Record<Mode, ScheduleDraft>;
-  activePresetId: PresetId | null;
 
   setMode: (mode: Mode) => void;
   completeOnboarding: (mode: Mode, useCamera: boolean) => void;
-  setDemoMode: (on: boolean) => void;
+  setDemoDataState: (on: boolean) => void;
   setShowHud: (on: boolean) => void;
   setUseCamera: (on: boolean) => void;
   setDeepCheck: (on: boolean) => void;
   setBenchmark: (b: Benchmark | null) => void;
   setDraft: (mode: Mode, draft: ScheduleDraft) => void;
-  activatePreset: (id: PresetId | null, mode?: Mode) => void;
   resetAll: () => void;
 }
 
@@ -53,37 +50,34 @@ function freshDrafts(): Record<Mode, ScheduleDraft> {
 const initial = {
   onboarded: false,
   mode: 'athlete' as Mode,
-  demoMode: false,
+  demoData: false,
   showHud: true,
   useCamera: true,
   deepCheck: false,
   benchmark: null,
   drafts: freshDrafts(),
-  activePresetId: null,
 };
 
 export const useApp = create<AppState>()(
   persist(
     (set) => ({
       ...initial,
-      setMode: (mode) => set({ mode, activePresetId: null }),
+      setMode: (mode) => set({ mode }),
       completeOnboarding: (mode, useCamera) => set({ onboarded: true, mode, useCamera }),
-      setDemoMode: (demoMode) => set(demoMode ? { demoMode } : { demoMode, activePresetId: null }),
+      setDemoDataState: (demoData) => set({ demoData }),
       setShowHud: (showHud) => set({ showHud }),
       setUseCamera: (useCamera) => set({ useCamera }),
       setDeepCheck: (deepCheck) => set({ deepCheck }),
       setBenchmark: (benchmark) => set({ benchmark }),
       setDraft: (mode, draft) => set((s) => ({ drafts: { ...s.drafts, [mode]: draft } })),
-      activatePreset: (activePresetId, mode) =>
-        set(mode ? { activePresetId, mode } : { activePresetId }),
       resetAll: () => set({ ...initial, drafts: freshDrafts() }),
     }),
     {
       name: 'app',
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== 'object') return persisted;
-        const p = persisted as Partial<AppState>;
+        const p = persisted as Partial<AppState> & { demoMode?: boolean; activePresetId?: unknown };
         if (!p.drafts) return persisted;
 
         let athlete = p.drafts.athlete ?? emptyDraft();
@@ -99,29 +93,28 @@ export const useApp = create<AppState>()(
           if (isUntouchedDefaultDraft(athlete)) athlete = emptyDraft();
           if (isUntouchedDefaultDraft(duty)) duty = emptyDraft();
         }
-        return { ...p, drafts: { athlete, duty } };
+        const demoData = version < 4 ? false : Boolean(p.demoData);
+        return { ...p, demoData, drafts: { athlete, duty } };
       },
       storage: createJSONStorage(() => zustandStorage),
       partialize: ({
         onboarded,
         mode,
-        demoMode,
+        demoData,
         showHud,
         useCamera,
         deepCheck,
         benchmark,
         drafts,
-        activePresetId,
       }) => ({
         onboarded,
         mode,
-        demoMode,
+        demoData,
         showHud,
         useCamera,
         deepCheck,
         benchmark,
         drafts,
-        activePresetId,
       }),
     },
   ),

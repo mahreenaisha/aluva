@@ -72,7 +72,6 @@ export default function Home() {
   const onboarded = useApp((s) => s.onboarded);
   const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
-  const activatePreset = useApp((s) => s.activatePreset);
   const draft = useApp((s) => s.drafts[s.mode]);
   const ctx = useCheckContext();
   const outlook = useOutlook(ctx);
@@ -86,16 +85,10 @@ export default function Home() {
 
   const today = useMemo(() => {
     const day = dayIndex(ctx.now);
-    return sessions.find(
-      (s) =>
-        s.mode === ctx.mode &&
-        dayIndex(s.clock) === day &&
-        (ctx.preset ? s.presetId === ctx.preset.id : s.presetId == null),
-    );
+    return sessions.find((s) => s.mode === ctx.mode && dayIndex(s.clock) === day);
   }, [sessions, ctx]);
 
   const scheduleDetail = useMemo(() => {
-    if (ctx.preset) return ctx.preset.subtitle;
     const nights = draft.sleeps.length;
     if (nights === 0 && draft.trainings.length === 0 && draft.duties.length === 0) {
       return 'No sleep logged yet · Tap to add';
@@ -114,13 +107,7 @@ export default function Home() {
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
-  const checkLabel = ctx.preset
-    ? deepCheck
-      ? 'Start 3-min check (demo)'
-      : 'Start 60s check (demo)'
-    : deepCheck
-      ? 'Start 3-min check'
-      : 'Start 60s check';
+  const checkLabel = deepCheck ? 'Start 3-min check' : 'Start 60s check';
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={[styles.wordmark, { color: t.accent }]}>
@@ -141,20 +128,6 @@ export default function Home() {
         onChange={(m: Mode) => setMode(m)}
         accessibilityLabel="Mode"
       />
-
-      {ctx.preset && (
-        <View style={[styles.demo, { backgroundColor: t.surface }]}>
-          <View style={styles.flex}>
-            <Text variant="label">Demo: {ctx.preset.title}</Text>
-            <Text variant="caption" tone="secondary">
-              Simulated clock {formatClock(ctx.now)}
-            </Text>
-          </View>
-          <Pressable onPress={() => activatePreset(null)} accessibilityRole="button" hitSlop={12}>
-            <Text variant="label">Exit</Text>
-          </Pressable>
-        </View>
-      )}
 
       <View style={styles.body}>
         <View style={styles.hero}>
@@ -240,15 +213,6 @@ const styles = StyleSheet.create({
   },
   wordmark: { letterSpacing: -0.4 },
   headerIcons: { flexDirection: 'row' },
-  demo: {
-    marginTop: space.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    borderRadius: radius.md,
-  },
   body: { gap: space.md, paddingBottom: space.md },
   hero: { alignItems: 'center', paddingTop: space.md, paddingBottom: space.xs },
   heroInner: { alignItems: 'center', gap: space.xs },

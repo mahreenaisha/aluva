@@ -6,18 +6,14 @@ import { dayIndex, formatClock, formatDuration, fromLocalHours } from '@/core/cl
 import {
   clampHourForDay,
   dayLabel,
-  dayTurnTemplate,
   defaultNewDuty,
   defaultNewSleep,
   defaultNewTraining,
   dutyHours,
-  emptyDraft,
   entryDayOffset,
   entryEndHour,
   entryLockState,
-  materializeDraft,
   maxTodayHour,
-  nightTurnTemplate,
   sleepHours,
   stampEntry,
   type DutyDraft,
@@ -316,10 +312,8 @@ function replaceAt<T>(list: readonly T[], i: number, value: T): T[] {
 
 export default function ScheduleScreen() {
   const mode = useApp((s) => s.mode);
-  const demoMode = useApp((s) => s.demoMode);
   const draft = useApp((s) => s.drafts[s.mode]);
   const setDraft = useApp((s) => s.setDraft);
-  const activatePreset = useApp((s) => s.activatePreset);
   const ctx = useCheckContext();
   const outlook = useOutlook(ctx);
   const [modal, setModal] = useState<ModalState | null>(null);
@@ -365,29 +359,6 @@ export default function ScheduleScreen() {
         .sort((a, b) => b.end - a.end),
     [draft.duties, today],
   );
-
-  const templatesLocked = useMemo(
-    () =>
-      draft.sleeps.some((s) => !s.isDefault || (s.edits ?? 0) > 0) ||
-      draft.duties.some((d) => !d.isDefault || (d.edits ?? 0) > 0) ||
-      draft.trainings.some((tr) => !tr.isDefault || (tr.edits ?? 0) > 0),
-    [draft.duties, draft.sleeps, draft.trainings],
-  );
-
-  if (ctx.preset) {
-    return (
-      <Screen header={<Header title="Schedule" />} insetBottom={false}>
-        <View style={styles.readonly}>
-          <Text variant="heading">Demo preset active</Text>
-          <Text variant="body" tone="secondary">
-            {ctx.preset.title} uses a fixed 72-hour history: {ctx.preset.subtitle}. Exit the demo to
-            edit your own schedule.
-          </Text>
-          <Button label="Exit demo" variant="secondary" onPress={() => activatePreset(null)} />
-        </View>
-      </Screen>
-    );
-  }
 
   const saveModal = () => {
     if (!modal) return;
@@ -648,41 +619,6 @@ export default function ScheduleScreen() {
         mode={mode}
       />
 
-      {mode === 'duty' && demoMode && (
-        <Section title="Templates">
-          {templatesLocked ? (
-            <Text variant="caption" tone="secondary">
-              Templates are locked once you have customised entries.
-            </Text>
-          ) : (
-            <View style={styles.row}>
-              <Button
-                label="Night turns"
-                variant="secondary"
-                size="md"
-                style={styles.flex}
-                onPress={() => setDraft(mode, materializeDraft(nightTurnTemplate(), now, nowMs, true))}
-              />
-              <Button
-                label="Day turns"
-                variant="secondary"
-                size="md"
-                style={styles.flex}
-                onPress={() => setDraft(mode, materializeDraft(dayTurnTemplate(), now, nowMs, true))}
-              />
-              {(draft.sleeps.length > 0 || draft.duties.length > 0) && (
-                <Button
-                  label="Clear"
-                  variant="ghost"
-                  size="md"
-                  onPress={() => setDraft(mode, emptyDraft())}
-                />
-              )}
-            </View>
-          )}
-        </Section>
-      )}
-
       {mode === 'duty' && (
         <Section title="Duty legs">
           {sortedDuties.length === 0 ? (
@@ -923,5 +859,4 @@ const styles = StyleSheet.create({
   },
   sheetBody: { gap: space.xs, paddingTop: space.sm },
   sheetActions: { gap: space.sm, marginTop: space.md },
-  readonly: { gap: space.lg, paddingTop: space.xl },
 });

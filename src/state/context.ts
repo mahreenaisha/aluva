@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { dayIndex, toLocalHours } from '@/core/clock';
-import { findPreset, type DemoPreset } from '@/core/demoPresets';
+import { toLocalHours } from '@/core/clock';
 import { scheduleOutlook, type Outlook } from '@/core/evaluate';
 import { draftToSchedule } from '@/core/scheduleDraft';
 import type { LocalHours, Mode, Schedule } from '@/core/types';
@@ -33,7 +32,6 @@ export interface CheckContext {
   mode: Mode;
   now: LocalHours;
   schedule: Schedule;
-  preset: DemoPreset | null;
 }
 
 /** The mode, clock and schedule a check would be evaluated against right now. */
@@ -41,16 +39,11 @@ export function useCheckContext(): CheckContext {
   const realNow = useRealNow();
   const mode = useApp((s) => s.mode);
   const draft = useApp((s) => s.drafts[s.mode]);
-  const presetId = useApp((s) => (s.demoMode ? s.activePresetId : null));
-  const today = dayIndex(realNow);
 
-  return useMemo(() => {
-    if (presetId) {
-      const preset = findPreset(today, presetId);
-      return { mode: preset.mode, now: preset.now, schedule: preset.schedule, preset };
-    }
-    return { mode, now: realNow, schedule: draftToSchedule(draft, realNow), preset: null };
-  }, [presetId, today, mode, realNow, draft]);
+  return useMemo(
+    () => ({ mode, now: realNow, schedule: draftToSchedule(draft, realNow) }),
+    [mode, realNow, draft],
+  );
 }
 
 export function useOutlook(ctx: CheckContext): Outlook {

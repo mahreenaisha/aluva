@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { buildPresets } from '@/core/demoPresets';
+import { buildDemoSeed } from '@/core/demoSeed';
 import type { FaceSignature } from '@/core/faceSignature';
 import { PARAMS } from '@/core/params';
 import { createTrialPlan, STANDARD_TIMELINE } from '@/core/pvtSchedule';
-import { generateScriptedRun } from '@/core/scriptedRun';
+import { draftToSchedule } from '@/core/scheduleDraft';
+import { generateScriptedRun, type ScriptProfile } from '@/core/scriptedRun';
 import { finalizeSession } from '@/runner/finalize';
 import { useApp } from '@/state/appStore';
+import { setDemoData } from '@/state/demoData';
 import {
   deviceKey,
   getBaseline,
@@ -47,6 +49,29 @@ vi.mock('expo-device', () => ({
 }));
 
 const TODAY = 20_400;
+const NOW = TODAY * 24 + 16.5;
+
+const FRESH_SCRIPT: ScriptProfile = {
+  seed: 101,
+  rtMeanMs: 272,
+  rtSdMs: 28,
+  lapses: 0,
+  falseStarts: 0,
+  commissionRate: 0,
+  ocular: {
+    fps: 30,
+    validRate: 0.97,
+    earOpen: 0.3,
+    blinkEveryMs: 3800,
+    blinkMs: 150,
+    microsleepsAtMs: [],
+    microsleepMs: 0,
+    headNodsAtMs: [],
+    gazeLatencyMs: 210,
+    gazeGain: 0.3,
+    tracksTargets: true,
+  },
+};
 
 function resetAllStores() {
   memStore.clear();
@@ -56,7 +81,7 @@ function resetAllStores() {
   useApp.getState().resetAll();
 }
 
-describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appStore', () => {
+describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and demoData', () => {
   beforeEach(() => {
     resetAllStores();
   });
@@ -97,31 +122,8 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
   });
 
   it('evicts sessions past MAX_SESSIONS and clears all persisted details', () => {
-    const preset = buildPresets(TODAY)[0]!;
-    const plan = createTrialPlan(preset.script.seed);
-    const { run, samples } = generateScriptedRun(plan, preset.script);
-
-    const baseId = finalizeSession({
-      ctx: { mode: preset.mode, now: preset.now, schedule: preset.schedule, preset },
-      timeline: STANDARD_TIMELINE,
-      run,
-      samples,
-      expectedFps: 30,
-      baseline: getBaseline('A'),
-      device: {
-        model: deviceKey,
-        tier: 'A',
-        delegate: 'gpu',
-        refreshHz: 120,
-        effectiveFps: 30,
-        downgraded: false,
-      },
-      source: 'scripted',
-      deep: false,
-    });
-
-    const template = loadSession(baseId)!;
-    expect(template).not.toBeNull();
+    const template = buildDemoSeed(NOW, 1_700_000_000_000).sessions[0]!;
+    saveSession(template);
 
     for (let i = 0; i < MAX_SESSIONS + 5; i++) {
       const detail: SessionDetail = { ...template, id: `extra-${i}`, createdAt: i };
@@ -129,7 +131,7 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     }
 
     expect(useSessions.getState().index).toHaveLength(MAX_SESSIONS);
-    expect(loadSession(baseId)).toBeNull();
+    expect(loadSession(template.id)).toBeNull();
     expect(loadSession('extra-0')).toBeNull();
     expect(loadSession(`extra-${MAX_SESSIONS + 4}`)).not.toBeNull();
 
@@ -139,29 +141,7 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
   });
 
   it('reloads three saved checks from storage, newest first', () => {
-    const preset = buildPresets(TODAY)[0]!;
-    const plan = createTrialPlan(preset.script.seed);
-    const { run, samples } = generateScriptedRun(plan, preset.script);
-    const baseId = finalizeSession({
-      ctx: { mode: preset.mode, now: preset.now, schedule: preset.schedule, preset },
-      timeline: STANDARD_TIMELINE,
-      run,
-      samples,
-      expectedFps: 30,
-      baseline: getBaseline('A'),
-      device: {
-        model: deviceKey,
-        tier: 'A',
-        delegate: 'gpu',
-        refreshHz: 120,
-        effectiveFps: 30,
-        downgraded: false,
-      },
-      source: 'scripted',
-      deep: true,
-    });
-    const template = loadSession(baseId)!;
-    clearSessions();
+    const template = buildDemoSeed(NOW, 1_700_000_000_000).sessions[0]!;
 
     saveSession({ ...template, id: 'check-1', createdAt: 1000, score: 11 });
     saveSession({ ...template, id: 'check-2', createdAt: 2000, score: 22 });
@@ -176,36 +156,14 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     expect(loadSession('check-3')?.score).toBe(33);
   });
 
-  it('records baseline only for live sessions with enough valid trials, and caps duty without camera', () => {
-    const rested = buildPresets(TODAY)[0]!;
-    const plan = createTrialPlan(rested.script.seed);
-    const { run, samples } = generateScriptedRun(plan, rested.script);
+  it('records baseline only for eligible sessions, and caps duty without camera', () => {
+    const seed = buildDemoSeed(NOW, 1_700_000_000_000);
+    const schedule = draftToSchedule(seed.drafts.athlete, NOW);
+    const plan = createTrialPlan(FRESH_SCRIPT.seed);
+    const { run, samples } = generateScriptedRun(plan, FRESH_SCRIPT);
 
-    // Scripted run saves session without updating personal baseline.
-    const scriptedId = finalizeSession({
-      ctx: { mode: rested.mode, now: rested.now, schedule: rested.schedule, preset: rested },
-      timeline: STANDARD_TIMELINE,
-      run,
-      samples,
-      expectedFps: 30,
-      baseline: getBaseline('A'),
-      device: {
-        model: deviceKey,
-        tier: 'A',
-        delegate: 'gpu',
-        refreshHz: 60,
-        effectiveFps: 30,
-        downgraded: false,
-      },
-      source: 'scripted',
-      deep: false,
-    });
-    expect(loadSession(scriptedId)?.source).toBe('scripted');
-    expect(getBaseline('A').sessions).toBe(0);
-
-    // Live run with enough valid trials updates baseline.
     finalizeSession({
-      ctx: { mode: rested.mode, now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'athlete', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run,
       samples,
@@ -219,14 +177,12 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
         effectiveFps: 30,
         downgraded: false,
       },
-      source: 'live',
       deep: false,
     });
     expect(getBaseline('A').sessions).toBe(1);
 
-    // Live run with too few valid trials does not update baseline.
     finalizeSession({
-      ctx: { mode: rested.mode, now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'athlete', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run: { ...run, trials: run.trials.slice(0, PARAMS.pvt.minValidTrials - 1) },
       samples,
@@ -240,17 +196,15 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
         effectiveFps: 30,
         downgraded: false,
       },
-      source: 'live',
       deep: false,
     });
     expect(getBaseline('A').sessions).toBe(1);
 
-    // Live run with deliberately sandbagged slow RTs does not update baseline.
     const slowTrials = run.trials.map((tr) =>
       tr.kind === 'pvt' ? { ...tr, responseMs: tr.onsetMs + 430 } : tr,
     );
     finalizeSession({
-      ctx: { mode: rested.mode, now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'athlete', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run: { ...run, trials: slowTrials },
       samples,
@@ -264,14 +218,12 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
         effectiveFps: 30,
         downgraded: false,
       },
-      source: 'live',
       deep: false,
     });
     expect(getBaseline('A').sessions).toBe(1);
 
-    // Duty mode without camera caps verdict to caution/amber (never green).
     const dutyId = finalizeSession({
-      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'duty', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run,
       samples: null,
@@ -285,7 +237,6 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
         effectiveFps: 0,
         downgraded: false,
       },
-      source: 'live',
       deep: false,
     });
     const dutySaved = loadSession(dutyId)!;
@@ -296,22 +247,21 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
   });
 
   it('auto-enrolls identity on first live camera run and forces RED on duty mismatch', () => {
-    const rested = buildPresets(TODAY)[0]!;
-    const plan = createTrialPlan(rested.script.seed);
-    const { run, samples } = generateScriptedRun(plan, rested.script);
+    const schedule = draftToSchedule(buildDemoSeed(NOW, 1_700_000_000_000).drafts.athlete, NOW);
+    const plan = createTrialPlan(FRESH_SCRIPT.seed);
+    const { run, samples } = generateScriptedRun(plan, FRESH_SCRIPT);
     const ownerSig: FaceSignature = [0.28, 1.45, 1.25, 0.6, 0.4];
     const otherSig: FaceSignature = [0.46, 1.9, 1.65, 0.42, 0.58];
     const repeatSig = (s: FaceSignature) => Array.from({ length: 12 }, () => s);
 
     const enrolledId = finalizeSession({
-      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'duty', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run,
       samples,
       expectedFps: 30,
       baseline: getBaseline('A'),
       device: { model: deviceKey, tier: 'A', delegate: 'gpu', refreshHz: 60, effectiveFps: 30, downgraded: false },
-      source: 'live',
       deep: false,
       faceSigs: repeatSig(ownerSig),
     });
@@ -319,14 +269,13 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     expect(getIdentityProfile()?.vector).toEqual(ownerSig);
 
     const matchedId = finalizeSession({
-      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'duty', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run,
       samples,
       expectedFps: 30,
       baseline: getBaseline('A'),
       device: { model: deviceKey, tier: 'A', delegate: 'gpu', refreshHz: 60, effectiveFps: 30, downgraded: false },
-      source: 'live',
       deep: false,
       faceSigs: repeatSig(ownerSig),
     });
@@ -334,14 +283,13 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     expect(loadSession(matchedId)?.band).toBe('GREEN');
 
     const mismatchId = finalizeSession({
-      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      ctx: { mode: 'duty', now: NOW, schedule },
       timeline: STANDARD_TIMELINE,
       run,
       samples,
       expectedFps: 30,
       baseline: getBaseline('A'),
       device: { model: deviceKey, tier: 'A', delegate: 'gpu', refreshHz: 60, effectiveFps: 30, downgraded: false },
-      source: 'live',
       deep: false,
       faceSigs: repeatSig(otherSig),
     });
@@ -349,53 +297,34 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     expect(mismatched.fusion.identityStatus).toBe('mismatch');
     expect(mismatched.band).toBe('RED');
     expect(mismatched.fusion.overrides).toContain('identity');
-    // Baseline should stay at 2 sessions (mismatched face must not update owner's baseline).
     expect(getBaseline('A').sessions).toBe(2);
   });
 
-  it('manages onboarding, presets, benchmark, and reset in appStore', () => {
+  it('populates Athlete & Duty demo data when toggled ON and restores user data when toggled OFF', () => {
     const store = useApp.getState();
-    expect(store.onboarded).toBe(false);
-
     store.completeOnboarding('duty', false);
-    expect(useApp.getState().onboarded).toBe(true);
-    expect(useApp.getState().mode).toBe('duty');
-    expect(useApp.getState().useCamera).toBe(false);
-
-    store.setDemoMode(true);
-    store.activatePreset('rested-athlete', 'athlete');
-    expect(useApp.getState().activePresetId).toBe('rested-athlete');
-    expect(useApp.getState().mode).toBe('athlete');
-
-    store.setMode('duty');
-    expect(useApp.getState().activePresetId).toBeNull();
-
-    store.activatePreset('loco-pilot', 'duty');
-    store.setDemoMode(false);
-    expect(useApp.getState().activePresetId).toBeNull();
-
-    store.setBenchmark({ tier: 'B', p90Ms: 34, delegate: 'cpu', at: 12345 });
-    expect(useApp.getState().benchmark?.tier).toBe('B');
-
-    expect(useApp.getState().deepCheck).toBe(false);
-    store.setDeepCheck(true);
-    expect(useApp.getState().deepCheck).toBe(true);
-
-    store.resetAll();
-    expect(useApp.getState().onboarded).toBe(false);
-    expect(useApp.getState().benchmark).toBeNull();
-    expect(useApp.getState().deepCheck).toBe(false);
-    expect(useApp.getState().drafts.athlete).toEqual({
-      sleeps: [],
+    const realSleep = { day: -1, bed: 23, wake: 7 };
+    store.setDraft('athlete', {
+      sleeps: [realSleep],
       trainings: [],
       duties: [],
-      plannedBedtime: null,
+      plannedBedtime: 23,
     });
-    expect(useApp.getState().drafts.duty).toEqual({
-      sleeps: [],
-      trainings: [],
-      duties: [],
-      plannedBedtime: null,
-    });
+    const realSession = { ...buildDemoSeed(NOW, 1_700_000_000_000).sessions[0]!, id: 'user-real-1', score: 77 };
+    saveSession(realSession);
+
+    setDemoData(true, NOW, 1_700_000_000_000);
+    expect(useApp.getState().demoData).toBe(true);
+    expect(useApp.getState().drafts.athlete.sleeps.length).toBeGreaterThanOrEqual(3);
+    expect(useApp.getState().drafts.duty.duties.length).toBeGreaterThanOrEqual(3);
+    expect(useSessions.getState().index).toHaveLength(12);
+    expect(loadSession('user-real-1')).toBeNull();
+
+    setDemoData(false);
+    expect(useApp.getState().demoData).toBe(false);
+    expect(useApp.getState().drafts.athlete.sleeps).toEqual([realSleep]);
+    expect(useApp.getState().drafts.duty.duties).toEqual([]);
+    expect(useSessions.getState().index.map((s) => s.id)).toEqual(['user-real-1']);
+    expect(loadSession('user-real-1')?.score).toBe(77);
   });
 });

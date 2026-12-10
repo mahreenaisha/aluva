@@ -43,7 +43,7 @@ https://github.com/user-attachments/assets/2fecaa22-f0f4-4543-8b18-c7899b743887
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
 - [Running on a phone](#running-on-a-phone)
-- [Demo mode](#demo-mode)
+- [Demo data](#demo-data)
 - [Build and release](#build-and-release)
 - [Project structure](#project-structure)
 - [Native face tracker](#native-face-tracker)
@@ -245,21 +245,13 @@ Output: `android/app/build/outputs/apk/release/app-release.apk`.
 
 ---
 
-## Demo mode
+## Demo data
 
-Demo mode gives repeatable results on stage without matching camera framing, lighting, or real sleep deprivation.
+To populate every screen with realistic sample data without changing your own records:
 
-1. Open **Settings** and enable **Demo mode**.
-2. Open **Settings → Demo → Demo presets** (this also unlocks duty shift templates).
-3. Pick a preset:
-
-| Preset | Mode | Simulated clock | Expected result |
-| --- | --- | --- | --- |
-| Rested athlete | Athlete | 16:30 | Green, Push heavy |
-| Overtrained lifter | Athlete | 17:00 | Amber, Technique only |
-| Loco pilot, 3rd night turn | Duty | 21:45 | Red, Unfit (includes a microsleep) |
-
-Each preset can run **live** against its 72-hour schedule and simulated clock, or **replay** a seeded session in about 7 seconds through the real analysers. Replays are deterministic. Scripted checks stay out of **History** unless demo mode is on.
+1. Open **Settings → Demo** and toggle **Demo data** on.
+2. Switch between **Athlete** and **Duty** on **Home**, **Schedule**, or **History** to inspect populated 72-hour schedules, today's readiness dials, 24-hour curves, 6-day check trends, and result breakdowns.
+3. Toggle **Demo data** off to clear the sample entries and restore your own schedules and checks.
 
 ---
 
@@ -297,14 +289,16 @@ aluva/
 ├── src/
 │   ├── app/                      Screens (Expo Router: each file is a route)
 │   │   ├── _layout.tsx             Root Stack navigator, SplashOverlay, safe areas
-│   │   ├── index.tsx               Home: today's dial, 24 h outlook, schedule card, start check
+│   │   ├── (tabs)/                 Bottom tabs (Home, Schedule, History)
+│   │   │   ├── _layout.tsx         Tab navigator with AppTabBar
+│   │   │   ├── index.tsx           Home: today's dial, check CTA, 24 h outlook, schedule card
+│   │   │   ├── schedule.tsx        72 h dual-track timeline, sleep/training/duty editor
+│   │   │   └── history.tsx         7- and 30-day trend chart and full check log
 │   │   ├── onboarding.tsx          Mode, privacy, camera permission (lands on Home)
-│   │   ├── schedule.tsx            72 h dual-track timeline, sleep/training/duty editor
 │   │   ├── check/precheck.tsx      Instructions, 60 s / 3 min toggle, camera toggle
 │   │   ├── check/run.tsx           Face framing, then 60 s or 3 min test runner
 │   │   ├── result/[id].tsx         Verdict, notes, sub-score breakdown, telemetry, 3-min retest
-│   │   ├── history.tsx             7- and 30-day trend chart and full check log
-│   │   └── settings.tsx            Mode, default length, camera/HUD, tier, baseline, face ID, demo, data
+│   │   └── settings.tsx            Mode, default length, camera/HUD, tier, baseline, face ID, demo data, data
 │   │
 │   ├── core/                     Pure TypeScript scoring engine (no React Native imports)
 │   │   ├── params.ts               Every tunable constant, in one place
@@ -315,7 +309,7 @@ aluva/
 │   │   ├── faceSignature.ts        Geometric facial signature comparison (anti-spoof)
 │   │   ├── readinessFusion.ts      Combines sub-scores, overrides, empty-schedule re-weighting, duty cap
 │   │   ├── scheduleDraft.ts        Draft model, entry validation, 24 h / 2-edit lock rules
-│   │   ├── demoPresets.ts          Three seeded demo scenarios
+│   │   ├── demoSeed.ts             Reversible Athlete & Duty sample schedules and checks
 │   │   └── __tests__/              Unit tests + Monte Carlo reliability simulation
 │   │
 │   ├── runner/                   Test execution & persistence glue
@@ -324,15 +318,14 @@ aluva/
 │   │   ├── FramingOverlay.tsx      Face oval positioning overlay & lighting guidance
 │   │   ├── Hud.tsx                 Optional live telemetry strip (EAR, confidence, last RT)
 │   │   ├── StimulusLayer.tsx       PVT dot and Go/No-Go corner targets
-│   │   ├── ScriptedReplay.tsx      7 s scripted demo replay
 │   │   ├── openResult.ts           Stack cleanup & unique run entry keys
 │   │   ├── finalize.ts             Scores run, saves session, updates baseline & identity profile
 │   │   └── __tests__/              Finalization & MMKV persistence tests
 │   │
 │   ├── vision/                   Camera, MediaPipe bridge, and device tier classification
 │   ├── storage/                  MMKV stores (sessions index/details, device baseline, face profile)
-│   ├── state/                    Zustand app store (persisted v3 schema), clock and context hooks
-│   ├── components/               HistoryChart, OutlookSummary, PresetSheet, ReadinessGuide, SplashOverlay
+│   ├── state/                    Zustand app store (persisted v4 schema), demo snapshot, context hooks
+│   ├── components/               AppTabBar, HistoryChart, OutlookSummary, ReadinessGuide, SplashOverlay
 │   └── ui/                       Design system: light/dark circadian palette, Text, Button, charts, sheets
 │
 ├── modules/face-landmarker/      Native MediaPipe plugin for VisionCamera

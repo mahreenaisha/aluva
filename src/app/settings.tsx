@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
 import { useCameraPermission } from 'react-native-vision-camera';
 
-import { PresetSheet } from '@/components/PresetSheet';
 import type { Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
+import { setDemoData } from '@/state/demoData';
 import { deviceKey, getBaseline, resetBaseline } from '@/storage/baselineStore';
 import { getIdentityProfile, resetIdentityProfile } from '@/storage/identityStore';
 import { clearSessions } from '@/storage/sessionStore';
@@ -51,7 +51,6 @@ function SwitchRow({
 export default function Settings() {
   const s = useApp();
   const [, rerender] = useState(0);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
   const tier = s.benchmark?.tier ?? 'A';
   const baseline = getBaseline(tier);
@@ -202,18 +201,11 @@ export default function Settings() {
       <Section title="Demo">
         <Divider />
         <SwitchRow
-          label="Demo mode"
-          detail="Unlock preset scenarios with a simulated clock for demos"
-          value={s.demoMode}
-          onChange={s.setDemoMode}
+          label="Demo data"
+          detail="Populate Athlete and Duty screens with sample sleeps, shifts, and check history"
+          value={s.demoData}
+          onChange={(on) => setDemoData(on)}
         />
-        {s.demoMode && (
-          <Row
-            label="Demo presets"
-            detail="Rested athlete, Overtrained lifter, Loco pilot"
-            onPress={() => setPresetsOpen(true)}
-          />
-        )}
         <Divider />
       </Section>
 
@@ -240,7 +232,6 @@ export default function Settings() {
           phone. A screening aid, not a medical device.
         </Text>
       </View>
-      <PresetSheet visible={presetsOpen} onClose={() => setPresetsOpen(false)} />
     </Screen>
   );
 }

@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -21,7 +21,6 @@ import { finalizeSession } from '@/runner/finalize';
 import { FramingOverlay } from '@/runner/FramingOverlay';
 import { Hud } from '@/runner/Hud';
 import { openResult } from '@/runner/openResult';
-import { ScriptedReplay } from '@/runner/ScriptedReplay';
 import { SaccadeLayer, StimulusLayer } from '@/runner/StimulusLayer';
 import { useOcularSession } from '@/runner/useOcularSession';
 import { useTestEnvironment } from '@/runner/useTestEnvironment';
@@ -53,7 +52,6 @@ export default function Run() {
   const params = useLocalSearchParams<{
     camera?: string | string[];
     deep?: string | string[];
-    scripted?: string | string[];
     entry?: string | string[];
   }>();
   return (
@@ -61,26 +59,14 @@ export default function Run() {
       key={param(params.entry) ?? 'run'}
       camera={param(params.camera)}
       deep={param(params.deep)}
-      scripted={param(params.scripted)}
     />
   );
 }
 
-function RunEntry({
-  camera,
-  deep,
-  scripted,
-}: {
-  camera?: string;
-  deep?: string;
-  scripted?: string;
-}) {
+function RunEntry({ camera, deep }: { camera?: string; deep?: string }) {
   const live = useCheckContext();
   const [ctx] = useState(live);
 
-  if (scripted === '1') {
-    return ctx.preset ? <ScriptedReplay ctx={ctx} deep={deep === '1'} /> : <Redirect href="/" />;
-  }
   return <LiveRun ctx={ctx} camera={camera === '1'} deep={deep === '1'} />;
 }
 
@@ -137,7 +123,6 @@ function LiveRun({ ctx, camera, deep }: { ctx: CheckContext; camera: boolean; de
           effectiveFps: c.expectedFps,
           downgraded: c.downgraded,
         },
-        source: 'live',
         deep,
         faceSigs: c.faceSigs,
       });

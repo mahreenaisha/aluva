@@ -208,7 +208,7 @@ export default function Result() {
       <Screen
         header={
           <Header
-            title={session.presetId ? 'Demo result' : formatSessionDate(session.clock, realNow)}
+            title={formatSessionDate(session.clock, realNow)}
             onBack={close}
           />
         }
@@ -232,14 +232,9 @@ export default function Result() {
           <Text variant="body" align="center" style={styles.headline}>
             {rx.headline}
           </Text>
-          {(session.source === 'scripted' || session.deep) && (
+          {session.deep && (
             <Text variant="caption" tone="tertiary">
-              {[
-                session.source === 'scripted' && 'Scripted demo replay',
-                session.deep && '3-minute check',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              3-minute check
             </Text>
           )}
         </View>

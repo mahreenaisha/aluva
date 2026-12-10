@@ -31,14 +31,12 @@ export function summarizeHistory(
   mode: Mode,
   now: LocalHours,
   days: number,
-  includeDemos: boolean,
 ): HistorySummary {
   const today = dayIndex(now);
   const sessions = index.filter((s) => {
     if (s.mode !== mode) return false;
     const age = today - dayIndex(s.clock);
     if (age < 0 || age >= days) return false;
-    if (!includeDemos && s.source === 'scripted') return false;
     return true;
   });
 

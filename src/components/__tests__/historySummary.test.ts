@@ -10,8 +10,6 @@ function session(
   return {
     createdAt: partial.clock,
     mode: 'athlete',
-    source: 'live',
-    presetId: null,
     cameraTrusted: true,
     deep: false,
     ...partial,
@@ -31,7 +29,6 @@ describe('summarizeHistory', () => {
       'athlete',
       now,
       7,
-      false,
     );
 
     expect(summary.daysChecked).toBe(2);
@@ -46,23 +43,12 @@ describe('summarizeHistory', () => {
     expect(summary.sessions.map((s) => s.id)).toEqual(['later', 'earlier', 'yesterday']);
   });
 
-  it('leaves out the other mode and scripted demos', () => {
+  it('leaves out sessions from the other mode', () => {
     const summary = summarizeHistory(
-      [
-        session({ id: 'duty', clock: 10 * 24 + 8, score: 20, band: 'RED', mode: 'duty' }),
-        session({
-          id: 'demo',
-          clock: 10 * 24 + 8,
-          score: 10,
-          band: 'RED',
-          source: 'scripted',
-          presetId: 'rested-athlete',
-        }),
-      ],
+      [session({ id: 'duty', clock: 10 * 24 + 8, score: 20, band: 'RED', mode: 'duty' })],
       'athlete',
       now,
       7,
-      false,
     );
     expect(summary.daysChecked).toBe(0);
     expect(summary.redDays).toBe(0);
@@ -78,7 +64,6 @@ describe('summarizeHistory', () => {
       'athlete',
       now,
       7,
-      false,
     );
 
     expect(summary.daysChecked).toBe(1);
@@ -88,7 +73,7 @@ describe('summarizeHistory', () => {
     expect(summary.markBand).toBe('GREEN');
   });
 
-  it('lists every same-day live check and charts the newest', () => {
+  it('lists every same-day check and charts the newest', () => {
     const summary = summarizeHistory(
       [
         session({ id: 'third', clock: 10 * 24 + 18, createdAt: 3000, score: 91, band: 'GREEN', deep: true }),
@@ -98,42 +83,11 @@ describe('summarizeHistory', () => {
       'athlete',
       now,
       7,
-      false,
     );
 
     expect(summary.sessions.map((s) => s.id)).toEqual(['third', 'second', 'first']);
     expect(summary.daysChecked).toBe(1);
     expect(summary.daily[6]).toBe(91);
     expect(summary.days[6]).toEqual({ day: 10, score: 91, band: 'GREEN' });
-  });
-
-  it('keeps a live check that was started from a preset when demos are hidden', () => {
-    const summary = summarizeHistory(
-      [
-        session({
-          id: 'live-preset',
-          clock: 10 * 24 + 11,
-          score: 64,
-          band: 'AMBER',
-          source: 'live',
-          presetId: 'rested-athlete',
-        }),
-        session({
-          id: 'scripted',
-          clock: 10 * 24 + 11,
-          score: 10,
-          band: 'RED',
-          source: 'scripted',
-          presetId: 'rested-athlete',
-        }),
-      ],
-      'athlete',
-      now,
-      7,
-      false,
-    );
-
-    expect(summary.sessions.map((s) => s.id)).toEqual(['live-preset']);
-    expect(summary.daily[6]).toBe(64);
   });
 });

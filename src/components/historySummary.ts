@@ -3,9 +3,17 @@ import { mean } from '@/core/stats';
 import type { Band, LocalHours, Mode } from '@/core/types';
 import type { SessionSummary } from '@/storage/sessionStore';
 
+export interface HistoryDay {
+  day: number;
+  score: number | null;
+  band: Band | null;
+}
+
 export interface HistorySummary {
   /** Every check in the window, newest first. */
   sessions: SessionSummary[];
+  /** Daily entries in the window, oldest day first. */
+  days: HistoryDay[];
   /** One score per day, oldest day first. Missing days are null. */
   daily: (number | null)[];
   /** Index of the newest day that has a check, or -1. */
@@ -43,6 +51,7 @@ export function summarizeHistory(
     }
   }
 
+  const daysList: HistoryDay[] = [];
   const daily: (number | null)[] = [];
   let markIndex = -1;
   let markBand: Band | null = null;
@@ -50,7 +59,10 @@ export function summarizeHistory(
   for (let slot = 0; slot < days; slot++) {
     const day = today - (days - 1 - slot);
     const s = latest.get(day);
-    daily.push(s ? s.score : null);
+    const score = s ? s.score : null;
+    const band = s ? s.band : null;
+    daysList.push({ day, score, band });
+    daily.push(score);
     if (!s) continue;
     markIndex = slot;
     markBand = s.band;
@@ -60,6 +72,7 @@ export function summarizeHistory(
   const scored = daily.filter((v): v is number => v != null);
   return {
     sessions,
+    days: daysList,
     daily,
     markIndex,
     markBand,

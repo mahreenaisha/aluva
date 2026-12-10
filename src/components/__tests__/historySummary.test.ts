@@ -39,6 +39,8 @@ describe('summarizeHistory', () => {
     expect(summary.average).toBe(55);
     expect(summary.daily[6]).toBe(40);
     expect(summary.daily[5]).toBe(70);
+    expect(summary.days[6]).toEqual({ day: 10, score: 40, band: 'RED' });
+    expect(summary.days[5]).toEqual({ day: 9, score: 70, band: 'AMBER' });
     expect(summary.markIndex).toBe(6);
     expect(summary.markBand).toBe('RED');
     expect(summary.sessions.map((s) => s.id)).toEqual(['later', 'earlier', 'yesterday']);

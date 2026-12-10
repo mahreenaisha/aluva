@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+import { HistoryChart } from '@/components/HistoryChart';
 import { summarizeHistory } from '@/components/historySummary';
 import { Stat, StatRow } from '@/components/Stat';
 import { useApp } from '@/state/appStore';
@@ -12,7 +13,6 @@ import {
   Header,
   Icon,
   Segmented,
-  Sparkline,
   Text,
   layout,
   radius,
@@ -81,15 +81,17 @@ export default function History() {
           <Stat label="Red days" value={String(summary.redDays)} />
         </StatRow>
         <Text variant="caption" tone="secondary">
-          Each day counts once, using your latest check. A red day is one that landed in the red.
+          {summary.daysChecked > 0
+            ? 'Each day counts once (latest check). Dashed lines mark 50 and 75.'
+            : 'Each day counts once, using your latest check. Take a check to plot your daily trend.'}
         </Text>
-        <Sparkline
-          values={summary.daily}
-          markIndex={summary.markIndex >= 0 ? summary.markIndex : undefined}
-          markColor={summary.markBand ? t.band[summary.markBand] : undefined}
-          height={56}
-          accessibilityLabel={`Daily ${modeLabel(mode).toLowerCase()} scores over ${range} days`}
-        />
+        {summary.daysChecked > 0 && (
+          <HistoryChart
+            days={summary.days}
+            height={132}
+            accessibilityLabel={`Daily ${modeLabel(mode).toLowerCase()} scores over ${range} days`}
+          />
+        )}
       </View>
       <Text variant="overline" tone="secondary" style={styles.listTitle}>
         {modeLabel(mode)} checks

@@ -14,6 +14,7 @@ import { useCheckContext, useOutlook } from '@/state/context';
 import { reloadSessions, useSessions } from '@/storage/sessionStore';
 import {
   BandBadge,
+  Button,
   IconButton,
   Row,
   ScoreDial,
@@ -69,6 +70,7 @@ const MODES = [
 export default function Home() {
   const t = useTheme();
   const onboarded = useApp((s) => s.onboarded);
+  const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
   const activatePreset = useApp((s) => s.activatePreset);
   const draft = useApp((s) => s.drafts[s.mode]);
@@ -112,6 +114,13 @@ export default function Home() {
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
+  const checkLabel = ctx.preset
+    ? deepCheck
+      ? 'Start 3-min check (demo)'
+      : 'Start 60s check (demo)'
+    : deepCheck
+      ? 'Start 3-min check'
+      : 'Start 60s check';
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={[styles.wordmark, { color: t.accent }]}>
@@ -179,6 +188,13 @@ export default function Home() {
           )}
         </View>
 
+        <Button
+          label={checkLabel}
+          size="md"
+          onPress={() => router.push('/check/precheck')}
+          accessibilityHint="Opens the check instructions"
+        />
+
         <View style={[styles.card, { backgroundColor: t.bg, borderColor: t.hairline }]}>
           <Text variant="overline" tone="secondary" accessibilityRole="header">
             Next 24 hours
@@ -200,7 +216,7 @@ export default function Home() {
         </View>
 
         <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>
-          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.push('/schedule')} />
+          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.navigate('/schedule')} />
         </View>
       </View>
 

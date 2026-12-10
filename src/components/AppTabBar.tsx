@@ -1,9 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useApp } from '@/state/appStore';
-import { Button, Icon, Text, font, layout, space, useTheme, type IconName } from '@/ui';
+import { Icon, Text, font, layout, space, useTheme, type IconName } from '@/ui';
 
 const ICONS: Record<string, IconName> = {
   index: 'home',
@@ -11,7 +9,7 @@ const ICONS: Record<string, IconName> = {
   history: 'history',
 };
 
-/** Check action above Home, Schedule, and History. */
+/** Bottom navigation across Home, Schedule, and History. */
 export function AppTabBar({
   state,
   descriptors,
@@ -20,7 +18,6 @@ export function AppTabBar({
   insets,
 }: BottomTabBarProps) {
   const t = useTheme();
-  const demo = useApp((s) => s.activePresetId != null);
 
   return (
     <View
@@ -34,13 +31,6 @@ export function AppTabBar({
       ]}
     >
       <View style={styles.inner}>
-        <Button
-          label="Check in"
-          onPress={() => router.push('/check/precheck')}
-          accessibilityHint={
-            demo ? 'Opens the demo check instructions' : 'Opens the check instructions'
-          }
-        />
         <View style={styles.tabs} accessibilityRole="tablist">
           {state.routes.map((route, index) => {
             const icon = ICONS[route.name];
@@ -83,14 +73,13 @@ export function AppTabBar({
 const styles = StyleSheet.create({
   bar: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: space.md,
+    paddingTop: space.xs,
   },
   inner: {
     width: '100%',
     maxWidth: layout.maxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: layout.gutter,
-    gap: space.xs,
   },
   tabs: { flexDirection: 'row' },
   tab: {

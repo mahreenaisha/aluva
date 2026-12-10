@@ -1,15 +1,21 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { SplashOverlay } from '@/components/SplashOverlay';
 import { useTheme } from '@/ui/theme';
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const t = useTheme();
+  const [splashDone, setSplashDone] = useState(false);
+  const finishSplash = useCallback(() => setSplashDone(true), []);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(t.bg).catch(() => undefined);
@@ -40,6 +46,7 @@ export default function RootLayout() {
           />
           <Stack.Screen name="result/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
         </Stack>
+        {!splashDone && <SplashOverlay onDone={finishSplash} />}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

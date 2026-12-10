@@ -12,7 +12,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
-  backgroundColor: '#000000',
+  backgroundColor: '#141414',
   ios: {
     bundleIdentifier: IS_DEV ? 'app.aluva.readiness.dev' : 'app.aluva.readiness',
     supportsTablet: true,
@@ -34,7 +34,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'android.permission.SYSTEM_ALERT_WINDOW',
         ],
     adaptiveIcon: {
-      backgroundColor: '#000000',
+      backgroundColor: '#141414',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -44,6 +44,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-status-bar',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#141414',
+      },
+    ],
     [
       'expo-font',
       {

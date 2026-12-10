@@ -58,7 +58,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-build-properties',
       {
         android: {
-          minSdkVersion: 26,
+          minSdkVersion: 28,
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
           buildArchs: ['arm64-v8a', 'armeabi-v7a'],

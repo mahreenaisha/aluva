@@ -31,7 +31,7 @@ Everything runs on the phone. No video is recorded or uploaded.
 - Node.js 20 or newer (developed on Node 24)
 - npm (the repo uses `package-lock.json`)
 - An [Expo account](https://expo.dev/signup) for cloud builds with EAS
-- An Android phone (Android 8.0 or newer) or an iPhone (iOS 16 or newer)
+- An Android phone (Android 9.0 or newer) or an iPhone (iOS 16 or newer)
 
 **Install**
 

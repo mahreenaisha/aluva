@@ -1,10 +1,11 @@
 import { hourOfDay, overlapHours } from './clock';
 import { PARAMS } from './params';
-import { clampScore } from './stats';
+import { clamp, clampScore, median } from './stats';
 import type {
   CurvePoint,
   DutyLeg,
   LocalHours,
+  Mode,
   Schedule,
   ScheduleAssessment,
   SleepEpisode,
@@ -50,11 +51,49 @@ export function isNightLeg(leg: DutyLeg): boolean {
   return overlap >= nightOverlapH;
 }
 
-function sortedSleeps(schedule: Schedule): SleepEpisode[] {
-  return schedule.sleeps
+/** Overlapping logs are one sleep. Counting both would hide debt. */
+export function mergeSleeps(sleeps: readonly SleepEpisode[]): SleepEpisode[] {
+  const sorted = sleeps
     .filter((s) => s.end > s.start)
     .slice()
     .sort((a, b) => a.start - b.start);
+  const merged: SleepEpisode[] = [];
+  for (const sleep of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && sleep.start <= last.end) last.end = Math.max(last.end, sleep.end);
+    else merged.push({ start: sleep.start, end: sleep.end });
+  }
+  return merged;
+}
+
+function sortedSleeps(schedule: Schedule): SleepEpisode[] {
+  return mergeSleeps(schedule.sleeps);
+}
+
+/**
+ * Hours to shift the population clock so it matches habitual night sleep.
+ * Daytime sleep (shift work) is ignored: two nights do not move the body clock.
+ * Negative means an earlier type (peak training moves earlier).
+ */
+export function chronotypeOffsetHours(sleeps: readonly SleepEpisode[]): number {
+  const { minNightOverlapH, minSleepH, minNights, maxShiftH } = PARAMS.chronotype;
+  const midpoints: number[] = [];
+  for (const sleep of sleeps) {
+    if (sleep.end - sleep.start < minSleepH) continue;
+    const firstDay = Math.floor(sleep.start / 24) - 1;
+    const lastDay = Math.floor(sleep.end / 24) + 1;
+    let night = 0;
+    for (let day = firstDay; day <= lastDay; day++) {
+      night += overlapHours(sleep.start, sleep.end, day * 24, day * 24 + 6);
+    }
+    if (night < minNightOverlapH) continue;
+    let midpoint = hourOfDay((sleep.start + sleep.end) / 2);
+    if (midpoint > 12) midpoint -= 24;
+    midpoints.push(midpoint);
+  }
+  if (midpoints.length < minNights) return 0;
+  const offset = median(midpoints)! - PARAMS.sleepQuality.peakHour;
+  return clamp(offset, -maxShiftH, maxShiftH);
 }
 
 export function isAsleep(sleeps: readonly SleepEpisode[], t: LocalHours): boolean {
@@ -64,13 +103,19 @@ export function isAsleep(sleeps: readonly SleepEpisode[], t: LocalHours): boolea
   return false;
 }
 
-/** Normalised exertion load L in [0, 1] carried over the 24 h before `t`. */
+/**
+ * Normalised exertion load. Training cost decays over 72 h (CNS fatigue from
+ * a heavy session is still there the next day). Night-duty load stays a
+ * flat add for any night turn in the last 24 h.
+ */
 export function loadAt(schedule: Schedule, t: LocalHours): number {
+  const { athleteNormaliser, tauH, horizonH, cap } = PARAMS.load;
   let load = 0;
   for (const session of schedule.trainings) {
-    if (session.at <= t && session.at > t - 24) {
-      load += (session.rpe * session.durationMin) / PARAMS.load.athleteNormaliser;
-    }
+    const age = t - session.at;
+    if (age < 0 || age >= horizonH) continue;
+    const raw = (session.rpe * session.durationMin) / athleteNormaliser;
+    load += raw * Math.exp(-age / tauH);
   }
   for (const leg of schedule.duties) {
     if (leg.signOn <= t && leg.signOff > t - 24 && isNightLeg(leg)) {
@@ -78,7 +123,7 @@ export function loadAt(schedule: Schedule, t: LocalHours): number {
       break;
     }
   }
-  return Math.min(1, Math.max(0, load));
+  return clamp(load, 0, cap);
 }
 
 /** End of the most recent sleep episode at or before `t`, or null. */
@@ -90,16 +135,21 @@ export function lastWake(sleeps: readonly SleepEpisode[], t: LocalHours): LocalH
   return wake;
 }
 
-/** Quality-weighted hours of sleep inside [from, to]. */
-export function effectiveSleep(sleeps: readonly SleepEpisode[], from: LocalHours, to: LocalHours): number {
+/** Quality-weighted hours of sleep inside [from, to]. Overlaps are merged first. */
+export function effectiveSleep(
+  sleeps: readonly SleepEpisode[],
+  from: LocalHours,
+  to: LocalHours,
+  phaseOffsetH = 0,
+): number {
   const step = PARAMS.simulation.stepH / 2;
   let total = 0;
-  for (const s of sleeps) {
+  for (const s of mergeSleeps(sleeps)) {
     const a = Math.max(s.start, from);
     const b = Math.min(s.end, to);
     for (let t = a; t < b; t += step) {
       const dt = Math.min(step, b - t);
-      total += sleepQuality(t + dt / 2) * dt;
+      total += sleepQuality(t + dt / 2 - phaseOffsetH) * dt;
     }
   }
   return total;
@@ -110,13 +160,19 @@ export function effectiveSleep(sleeps: readonly SleepEpisode[], from: LocalHours
  * restriction too quickly, so D charges the quality-weighted deficit over the
  * trailing 72 h (bounded to the period actually covered by the logged history).
  */
-export function sleepDebt(sleeps: readonly SleepEpisode[], t: LocalHours, historyStart: LocalHours): number {
-  const { windowH, needPerDayH, pointsPerHour, maxPoints } = PARAMS.debt;
+export function sleepDebt(
+  sleeps: readonly SleepEpisode[],
+  t: LocalHours,
+  historyStart: LocalHours,
+  needPerDayH: number = PARAMS.debt.needPerDayH,
+  phaseOffsetH = 0,
+): number {
+  const { windowH, pointsPerHour, maxPoints } = PARAMS.debt;
   const from = Math.max(t - windowH, historyStart);
   const covered = t - from;
   if (covered <= 0) return 0;
   const need = (needPerDayH * covered) / 24;
-  const deficit = Math.max(0, need - effectiveSleep(sleeps, from, t));
+  const deficit = Math.max(0, need - effectiveSleep(sleeps, from, t, phaseOffsetH));
   return Math.min(maxPoints, deficit * pointsPerHour);
 }
 
@@ -125,6 +181,8 @@ export interface Trace {
   readonly to: LocalHours;
   readonly historyStart: LocalHours;
   readonly sleeps: readonly SleepEpisode[];
+  /** Added to clock time before evaluating circadian and sleep-quality curves. */
+  readonly phaseOffsetH: number;
   reservoirAt(t: LocalHours): number;
   asleepAt(t: LocalHours): boolean;
   scoreAt(t: LocalHours): number;
@@ -149,9 +207,12 @@ export function buildTrace(
   schedule: Schedule,
   now: LocalHours,
   forecastH: number = PARAMS.simulation.forecastH,
+  mode: Mode = 'duty',
 ): Trace {
   const { stepH, historyH } = PARAMS.simulation;
   const r = PARAMS.reservoir;
+  const needPerDayH = mode === 'athlete' ? PARAMS.debt.athleteNeedPerDayH : PARAMS.debt.needPerDayH;
+  const phaseOffsetH = chronotypeOffsetHours(schedule.sleeps.filter((s) => s.end <= now));
   const sleeps = withForecastSleep(schedule, now);
   const earliest = sleeps[0]?.start ?? now;
   // Assume the person woke rested ~16 h before their first logged sleep.
@@ -167,7 +228,8 @@ export function buildTrace(
     const mid = t + stepH / 2;
     const prev = reservoir[i]!;
     if (isAsleep(sleeps, mid)) {
-      reservoir[i + 1] = r.max - (r.max - prev) * Math.exp(-r.kRecover * sleepQuality(mid) * stepH);
+      reservoir[i + 1] =
+        r.max - (r.max - prev) * Math.exp(-r.kRecover * sleepQuality(mid - phaseOffsetH) * stepH);
     } else {
       const drain = r.kDeplete * (1 + r.alphaLoad * loadAt(schedule, mid)) * stepH;
       reservoir[i + 1] = Math.max(0, prev - drain);
@@ -187,9 +249,9 @@ export function buildTrace(
     const wake = lastWake(sleeps, t);
     return {
       reservoir: reservoirAt(t),
-      circadian: circadian(t),
+      circadian: circadian(t - phaseOffsetH),
       inertia: isAsleep(sleeps, t) ? 0 : sleepInertia(wake == null ? null : t - wake),
-      debt: sleepDebt(sleeps, t, historyStart),
+      debt: sleepDebt(sleeps, t, historyStart, needPerDayH, phaseOffsetH),
     };
   };
 
@@ -198,6 +260,7 @@ export function buildTrace(
     to,
     historyStart,
     sleeps,
+    phaseOffsetH,
     reservoirAt,
     asleepAt: (t) => isAsleep(sleeps, t),
     componentsAt,
@@ -228,8 +291,8 @@ export function scheduleCurve(trace: Trace, now: LocalHours, opts: CurveOptions 
   return points;
 }
 
-export function assessSchedule(schedule: Schedule, now: LocalHours): ScheduleAssessment {
-  const trace = buildTrace(schedule, now);
+export function assessSchedule(schedule: Schedule, now: LocalHours, mode: Mode = 'duty'): ScheduleAssessment {
+  const trace = buildTrace(schedule, now, PARAMS.simulation.forecastH, mode);
   const c = trace.componentsAt(now);
   return {
     now,

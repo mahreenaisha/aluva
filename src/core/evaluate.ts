@@ -25,9 +25,9 @@ export interface Outlook {
 
 /** Schedule-only view used on the home screen before any test is run. */
 export function scheduleOutlook(mode: Mode, schedule: Schedule, now: LocalHours): Outlook {
-  const trace = buildTrace(schedule, now);
+  const trace = buildTrace(schedule, now, undefined, mode);
   return {
-    assessment: assessSchedule(schedule, now),
+    assessment: assessSchedule(schedule, now, mode),
     peakWindow: mode === 'athlete' ? findPeakWindow(trace, now) : null,
     riskWindow: mode === 'duty' ? findMicrosleepRiskWindow(trace, schedule.duties, now) : null,
   };

@@ -152,6 +152,13 @@ export interface FusionResult {
   weights: { schedule: number; pvt: number; ocular: number };
   cameraTrusted: boolean;
   overrides: OverrideReason[];
+  /**
+   * Athlete mode saw one acute signal (a microsleep, high PERCLOS, or a lapse
+   * cluster) and did not force Red, because the other channels disagreed.
+   */
+  athleteGuarded: boolean;
+  /** 1 when the reaction sample is large enough to carry its full weight. */
+  pvtAdequacy: number;
   dutyCapped: boolean;
   dutyCapReason?: 'camera' | 'liveness';
   identityStatus?: IdentityStatus;

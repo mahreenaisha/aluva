@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzePvt, computeBaseline, lapseThreshold, priorForTier } from '../pvtAnalyzer';
+import { analyzePvt, computeBaseline, isBaselineEligible, lapseThreshold, priorForTier } from '../pvtAnalyzer';
 import { createTrialPlan, DEEP_TIMELINE } from '../pvtSchedule';
 import { bandFor, fuseReadiness } from '../readinessFusion';
 import type { OcularResult, PvtResult, RunRecord, TrialRecord } from '../types';
@@ -59,6 +59,24 @@ describe('baseline', () => {
 
   it('uses the personal median once calibrated', () => {
     expect(computeBaseline([250, 260, 300, 270], 300)).toEqual({ baseMs: 265, sessions: 4, calibrating: false });
+  });
+
+  it('clamps personal baseline upward at the device-tier prior to prevent sandbagging', () => {
+    expect(computeBaseline([410, 420, 430], 300)).toEqual({ baseMs: 300, sessions: 3, calibrating: false });
+  });
+
+  it('rejects erratic, lapsed, or deliberately slow runs from baseline updates', () => {
+    const clean = analyzePvt(run(pvtTrials([255, 260, 265, 270, 258, 262, 268, 264])), 300);
+    expect(isBaselineEligible(clean, 300)).toBe(true);
+
+    const tooSlow = analyzePvt(run(pvtTrials([390, 395, 400, 405, 410, 415, 420, 425])), 300);
+    expect(isBaselineEligible(tooSlow, 300)).toBe(false);
+
+    const highIqr = analyzePvt(run(pvtTrials([210, 215, 220, 225, 420, 430, 440, 450])), 300);
+    expect(isBaselineEligible(highIqr, 300)).toBe(false);
+
+    const lapsed = analyzePvt(run(pvtTrials([250, 255, 260, 265, 252, 258, 262, 264, null, null, null, null])), 300);
+    expect(isBaselineEligible(lapsed, 300)).toBe(false);
   });
 
   it('lapse threshold is max(500, base + 180)', () => {

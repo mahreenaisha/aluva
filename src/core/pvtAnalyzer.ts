@@ -1,5 +1,5 @@
 import { PARAMS } from './params';
-import { clampScore, mean, median } from './stats';
+import { clampScore, iqr, mean, median } from './stats';
 import type { PvtResult, RunRecord } from './types';
 
 export interface Baseline {
@@ -19,15 +19,25 @@ export function priorForTier(tier: 'A' | 'B' | 'C' | 'D'): number {
 
 /**
  * Rolling personal baseline from the median RTs of recent sessions on this device.
- * Below the minimum session count, it is blended with the prior.
+ * Clamped upward at the device-tier prior so sandbagged slow runs cannot raise lapse thresholds.
  */
 export function computeBaseline(sessionMedians: readonly number[], priorMs: number): Baseline {
   const n = sessionMedians.length;
   const need = PARAMS.pvt.baselineMinSessions;
   if (n === 0) return { baseMs: priorMs, sessions: 0, calibrating: true };
-  const personal = median(sessionMedians)!;
+  const personal = Math.min(median(sessionMedians)!, priorMs);
   if (n >= need) return { baseMs: personal, sessions: n, calibrating: false };
   return { baseMs: (priorMs * (need - n) + personal * n) / need, sessions: n, calibrating: true };
+}
+
+/** Rejects erratic, lapsed, or deliberately slow runs from polluting the personal baseline. */
+export function isBaselineEligible(pvt: PvtResult, priorMs: number): boolean {
+  const P = PARAMS.pvt;
+  if (pvt.validTrials < P.minValidTrials || pvt.medianRtMs == null) return false;
+  if (pvt.lapses >= PARAMS.fusion.hardRed.lapses) return false;
+  if (pvt.medianRtMs > priorMs + P.baselineMaxAbovePriorMs) return false;
+  const spread = iqr(pvt.rts);
+  return spread != null && spread <= P.baselineMaxIqrMs;
 }
 
 export function lapseThreshold(baseMs: number): number {

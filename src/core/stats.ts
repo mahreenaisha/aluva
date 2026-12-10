@@ -13,6 +13,18 @@ export function median(values: readonly number[]): number | null {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
+/** Interquartile range (Q3 - Q1), robust to isolated outliers. */
+export function iqr(values: readonly number[]): number | null {
+  if (values.length < 4) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const lower = sorted.slice(0, mid);
+  const upper = sorted.slice(sorted.length % 2 === 1 ? mid + 1 : mid);
+  const q1 = median(lower);
+  const q3 = median(upper);
+  return q1 != null && q3 != null ? q3 - q1 : null;
+}
+
 export function mean(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   let sum = 0;

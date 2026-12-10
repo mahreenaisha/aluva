@@ -83,6 +83,8 @@ export const PARAMS = {
     baselineMinSessions: 3,
     baselineWindowDays: 7,
     minValidTrials: 8,
+    baselineMaxIqrMs: 120,
+    baselineMaxAbovePriorMs: 80,
   },
   goNoGo: {
     noGoProbability: 0.2,

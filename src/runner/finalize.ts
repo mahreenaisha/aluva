@@ -1,6 +1,5 @@
 import { evaluateSession } from '@/core/evaluate';
-import { PARAMS } from '@/core/params';
-import type { Baseline } from '@/core/pvtAnalyzer';
+import { isBaselineEligible, priorForTier, type Baseline } from '@/core/pvtAnalyzer';
 import type { Timeline } from '@/core/pvtSchedule';
 import type { SampleBuffer } from '@/core/telemetryAccumulator';
 import type { RunRecord } from '@/core/types';
@@ -59,8 +58,8 @@ export function finalizeSession(input: FinalizeInput): string {
   });
 
   const pvt = evaluation.pvt;
-  if (input.source === 'live' && pvt.medianRtMs != null && pvt.validTrials >= PARAMS.pvt.minValidTrials) {
-    recordBaselineSession(pvt.medianRtMs);
+  if (input.source === 'live' && isBaselineEligible(pvt, priorForTier(input.device.tier))) {
+    recordBaselineSession(pvt.medianRtMs!);
   }
   return id;
 }

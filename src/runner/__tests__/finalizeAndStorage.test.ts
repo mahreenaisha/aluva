@@ -202,6 +202,30 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     });
     expect(getBaseline('A').sessions).toBe(1);
 
+    // Live run with deliberately sandbagged slow RTs does not update baseline.
+    const slowTrials = run.trials.map((tr) =>
+      tr.kind === 'pvt' ? { ...tr, responseMs: tr.onsetMs + 430 } : tr,
+    );
+    finalizeSession({
+      ctx: { mode: rested.mode, now: rested.now, schedule: rested.schedule, preset: null },
+      timeline: STANDARD_TIMELINE,
+      run: { ...run, trials: slowTrials },
+      samples,
+      expectedFps: 30,
+      baseline: getBaseline('A'),
+      device: {
+        model: deviceKey,
+        tier: 'A',
+        delegate: 'gpu',
+        refreshHz: 60,
+        effectiveFps: 30,
+        downgraded: false,
+      },
+      source: 'live',
+      deep: false,
+    });
+    expect(getBaseline('A').sessions).toBe(1);
+
     // Duty mode without camera caps verdict to caution/amber (never green).
     const dutyId = finalizeSession({
       ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },

@@ -149,6 +149,8 @@ To add a dependency, use `npx expo install <package>` so Expo selects SDK-compat
 
 The landing page in `website/` is deployed to GitHub Pages with `.github/workflows/pages.yml`. Every push to `main` that changes `website/` redeploys it; you can also start a deploy from the Actions tab (`workflow_dispatch`). The site lives at <https://mahreenaisha.github.io/aluva/>.
 
+Pages must be enabled once for the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Enabling it requires repository admin access; the workflow's `GITHUB_TOKEN` cannot create the Pages site on its own.
+
 The download buttons point at the newest GitHub Release asset named `aluva.apk`, so publishing a release updates the download without changing the page.
 
 ---

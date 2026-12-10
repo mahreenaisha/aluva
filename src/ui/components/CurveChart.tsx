@@ -17,7 +17,46 @@ export interface CurveChartProps {
   accessibilityLabel: string;
 }
 
-const PAD = { top: 22, right: 8, bottom: 22, left: 8 };
+const PAD = { top: 26, right: 8, bottom: 22, left: 8 };
+
+function WindowMark({
+  box,
+  color,
+  bottom,
+}: {
+  box: { x0: number; x1: number; label: string; labelX: number };
+  color: string;
+  bottom: number;
+}) {
+  const width = Math.max(4, box.x1 - box.x0);
+  return (
+    <G>
+      <Rect
+        x={box.x0}
+        y={PAD.top}
+        width={width}
+        height={Math.max(0, bottom - PAD.top)}
+        fill={color}
+        opacity={0.16}
+      />
+      <Rect x={box.x0} y={PAD.top} width={width} height={3} fill={color} />
+      <SvgText
+        x={box.labelX}
+        y={15}
+        fontSize={12}
+        fontFamily={font.medium}
+        fill={color}
+        textAnchor="middle"
+      >
+        {box.label}
+      </SvgText>
+    </G>
+  );
+}
+
+function clockSpan(w: TimeWindow): string {
+  return `${formatClock(w.start)}–${formatClock(w.end)}`;
+}
 
 /** Downsample so path cost stays flat on small devices regardless of curve resolution. */
 function thin(points: readonly CurvePoint[], maxPoints: number): readonly CurvePoint[] {
@@ -76,8 +115,20 @@ export const CurveChart = memo(function CurveChart({
       Math.abs(p.t - now) < Math.abs(best.t - now) ? p : best,
     );
     const clampX = (h: number) => Math.min(width - PAD.right, Math.max(PAD.left, x(h)));
-    const win = (w: TimeWindow | null | undefined) =>
-      w && w.end > t0 && w.start < t1 ? { x0: clampX(w.start), x1: clampX(w.end) } : null;
+    const win = (w: TimeWindow | null | undefined) => {
+      if (!w || w.end <= t0 || w.start >= t1) return null;
+      const x0 = clampX(w.start);
+      const x1 = clampX(w.end);
+      const label = clockSpan(w);
+      const half = Math.min(width / 2 - 8, label.length * 3.4);
+      const mid = (x0 + x1) / 2;
+      return {
+        x0,
+        x1,
+        label,
+        labelX: Math.min(width - 8 - half, Math.max(8 + half, mid)),
+      };
+    };
 
     return {
       line,
@@ -108,81 +159,37 @@ export const CurveChart = memo(function CurveChart({
             <Rect
               key={`s${i}`}
               x={s.x0}
-              y={geo.innerBottom - 4}
+              y={geo.innerBottom - 6}
               width={Math.max(1, s.x1 - s.x0)}
-              height={4}
+              height={6}
               rx={2}
               fill={t.accent}
               opacity={0.45}
             />
           ))}
-          {geo.peak && (
-            <G>
-              <Rect
-                x={geo.peak.x0}
-                y={PAD.top - 4}
-                width={geo.peak.x1 - geo.peak.x0}
-                height={geo.innerBottom - PAD.top + 4}
-                fill={t.surface}
-                rx={6}
-              />
-              <SvgText
-                x={(geo.peak.x0 + geo.peak.x1) / 2}
-                y={PAD.top - 9}
-                fontSize={11}
-                fontFamily={font.medium}
-                fill={t.textSecondary}
-                textAnchor="middle"
-              >
-                Peak
-              </SvgText>
-            </G>
-          )}
-          {geo.risk && (
-            <G>
-              <Rect
-                x={geo.risk.x0}
-                y={PAD.top - 4}
-                width={Math.max(4, geo.risk.x1 - geo.risk.x0)}
-                height={geo.innerBottom - PAD.top + 4}
-                fill={t.surfacePressed}
-                rx={6}
-              />
-              <SvgText
-                x={(geo.risk.x0 + geo.risk.x1) / 2}
-                y={PAD.top - 9}
-                fontSize={11}
-                fontFamily={font.medium}
-                fill={t.textSecondary}
-                textAnchor="middle"
-              >
-                Risk
-              </SvgText>
-            </G>
-          )}
-          {[50, 75].map((s) => (
-            <Line
-              key={s}
-              x1={PAD.left}
-              x2={width - PAD.right}
-              y1={geo.y(s)}
-              y2={geo.y(s)}
-              stroke={t.hairline}
-              strokeDasharray="3 4"
-              strokeWidth={1}
-            />
-          ))}
+          {geo.peak && <WindowMark box={geo.peak} color={t.accent} bottom={geo.innerBottom} />}
+          {geo.risk && <WindowMark box={geo.risk} color={t.band.AMBER} bottom={geo.innerBottom} />}
           <Path d={geo.line} stroke={t.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
           <Line
             x1={geo.nowX}
             x2={geo.nowX}
-            y1={PAD.top - 4}
+            y1={PAD.top}
             y2={geo.innerBottom}
             stroke={marker}
             strokeWidth={1}
-            opacity={0.5}
+            opacity={0.45}
           />
           <Circle cx={geo.nowX} cy={geo.nowY} r={5} fill={marker} stroke={t.bg} strokeWidth={2} />
+          <SvgText
+            x={geo.nowX > width - 40 ? geo.nowX - 8 : geo.nowX + 8}
+            y={Math.max(PAD.top + 12, geo.nowY - 8)}
+            fontSize={11}
+            fontFamily={font.medium}
+            fill={marker}
+            textAnchor={geo.nowX > width - 40 ? 'end' : 'start'}
+          >
+            Now
+          </SvgText>
           {geo.ticks.map((tick) => (
             <SvgText
               key={tick.label + tick.x}

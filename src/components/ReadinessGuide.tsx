@@ -18,14 +18,20 @@ const SHARED = [
   },
 ] as const;
 
+const CHART = {
+  title: 'The graph',
+  body: 'Higher means fresher. The dot is right now. The two dashed lines are 50 and 75: below 50 is a rough patch, above 75 is a good one. The grey bar along the bottom is sleep. The times underneath are the clock.',
+} as const;
+
 const ATHLETE = [
+  CHART,
   {
     title: 'The curve',
     body: 'How the schedule score is expected to rise and fall over the next day. It dips when you are due to sleep.',
   },
   {
     title: 'Peak window',
-    body: 'The best two and a half hours to do the hard work. It sits in your sharper part of the day, at least an hour after waking and two hours before bed.',
+    body: 'The best two and a half hours to do the hard work. On the graph it is the shaded block labeled Peak. It sits in your sharper part of the day, at least an hour after waking and two hours before bed.',
   },
   {
     title: 'The big number',
@@ -34,6 +40,7 @@ const ATHLETE = [
 ] as const;
 
 const DUTY = [
+  CHART,
   {
     title: 'The curve',
     body: 'How alert the schedule expects you to be over the next day, including during a night shift.',

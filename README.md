@@ -145,6 +145,14 @@ To add a dependency, use `npx expo install <package>` so Expo selects SDK-compat
 
 ---
 
+## Website
+
+The landing page in `website/` is deployed to GitHub Pages with `.github/workflows/pages.yml`. Every push to `main` that changes `website/` redeploys it; you can also start a deploy from the Actions tab (`workflow_dispatch`). The site lives at <https://mahreenaisha.github.io/aluva/>.
+
+The download buttons point at the newest GitHub Release asset named `aluva.apk`, so publishing a release updates the download without changing the page.
+
+---
+
 ## Project structure
 
 ```text
@@ -197,6 +205,7 @@ aluva/
 │   ├── assets/                   Bundled face_landmarker.task model
 │   └── nitrogen/generated/       Generated Nitro bindings (do not edit manually)
 │
+├── website/                      Static landing page, deployed to GitHub Pages
 ├── assets/                       App icons, adaptive icon layers, splash backdrop, Inter fonts
 ├── app.config.ts                 Expo config (permissions, SplashScreen, build properties)
 └── eas.json                      EAS build profiles (development, preview, production)

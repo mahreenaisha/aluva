@@ -322,12 +322,12 @@ export default function ScheduleScreen() {
     [draft.duties, today],
   );
 
-  const hasLockedEntries = useMemo(
+  const templatesLocked = useMemo(
     () =>
-      draft.sleeps.some((s) => entryLockState('sleep', s, now, nowMs).locked) ||
-      draft.duties.some((d) => entryLockState('duty', d, now, nowMs).locked) ||
-      draft.trainings.some((tr) => entryLockState('training', tr, now, nowMs).locked),
-    [draft.duties, draft.sleeps, draft.trainings, now, nowMs],
+      draft.sleeps.some((s) => !s.isDefault || (s.edits ?? 0) > 0) ||
+      draft.duties.some((d) => !d.isDefault || (d.edits ?? 0) > 0) ||
+      draft.trainings.some((tr) => !tr.isDefault || (tr.edits ?? 0) > 0),
+    [draft.duties, draft.sleeps, draft.trainings],
   );
 
   if (ctx.preset) {
@@ -606,9 +606,9 @@ export default function ScheduleScreen() {
 
       {mode === 'duty' && (
         <Section title="Templates">
-          {hasLockedEntries ? (
+          {templatesLocked ? (
             <Text variant="caption" tone="secondary">
-              Templates are locked once past entries have been recorded.
+              Templates are locked once you have customised entries.
             </Text>
           ) : (
             <View style={styles.row}>

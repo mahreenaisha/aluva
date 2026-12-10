@@ -79,21 +79,31 @@ describe('schedule drafts', () => {
     expect(sleepSpan(todaySleep, TODAY + 1)).toEqual({ start: at(-1), end: at(7) });
   });
 
-  it('enforces hybrid 2-edit and 24-hour lock policy for past entries while keeping upcoming duty legs editable', () => {
+  it('enforces hybrid 2-edit and 24-hour lock policy for all past entries while keeping upcoming duty legs editable', () => {
     const nowMs = 1_700_000_000_000;
     const now = at(14);
     const mat = materializeDraft(defaultDraft('athlete'), now, nowMs, true);
 
-    // Onboarding default from 2 days ago stays editable on Day 0 until 24h pass or 2 edits.
-    const oldDefault = mat.sleeps[0]!;
-    expect(entryLockState('sleep', oldDefault, now, nowMs).locked).toBe(false);
-    expect(entryLockState('sleep', { ...oldDefault, edits: 2 }, now, nowMs)).toMatchObject({
+    // Past entries >24h old lock immediately—even unedited/default records from 2 days ago or yesterday morning.
+    expect(entryLockState('sleep', mat.sleeps[0]!, now, nowMs)).toMatchObject({
+      locked: true,
+      reason: 'age',
+    });
+    expect(entryLockState('sleep', mat.sleeps[1]!, now, nowMs)).toMatchObject({
+      locked: true,
+      reason: 'age',
+    });
+
+    // Today's sleep (ended 7h ago) stays editable within 24h and up to 2 edits.
+    const todaySleep = mat.sleeps[2]!;
+    expect(entryLockState('sleep', todaySleep, now, nowMs).locked).toBe(false);
+    expect(entryLockState('sleep', { ...todaySleep, edits: 2 }, now, nowMs)).toMatchObject({
       locked: true,
       reason: 'edits',
       remainingEdits: 0,
     });
     expect(
-      entryLockState('sleep', oldDefault, now + 24, nowMs + ENTRY_LOCK_AGE_MS + 1),
+      entryLockState('sleep', todaySleep, now + 24, nowMs + ENTRY_LOCK_AGE_MS + 1),
     ).toMatchObject({ locked: true, reason: 'age' });
 
     // User-added entry older than 24 h locks immediately.

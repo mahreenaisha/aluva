@@ -112,7 +112,7 @@ export function entryEndHour(
 /**
  * Hybrid lock policy (applied uniformly to Athlete and Duty):
  * - Locked once `edits >= MAX_ENTRY_EDITS` (2 saves), OR
- * - Locked once a past entry is older than 24 h (by creation time, or by end time for user-saved entries).
+ * - Locked once a past entry (`end <= now`) is older than 24 h (by end time or creation time).
  * Upcoming planned duty legs (`end > now`) stay editable until they complete.
  */
 export function entryLockState(
@@ -130,10 +130,10 @@ export function entryLockState(
   const today = dayIndex(now);
   const endHour = entryEndHour(kind, entry, today);
   if (endHour <= now) {
-    if (entry.createdAt != null && nowMs - entry.createdAt > ENTRY_LOCK_AGE_MS) {
+    if (now - endHour > ENTRY_LOCK_AGE_HOURS) {
       return { locked: true, reason: 'age', remainingEdits };
     }
-    if (!entry.isDefault && now - endHour > ENTRY_LOCK_AGE_HOURS) {
+    if (entry.createdAt != null && nowMs - entry.createdAt > ENTRY_LOCK_AGE_MS) {
       return { locked: true, reason: 'age', remainingEdits };
     }
   }

@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { outlookHeadline, OutlookSummary } from '@/components/OutlookSummary';
 import { ReadinessGuide } from '@/components/ReadinessGuide';
-import { PresetSheet } from '@/components/PresetSheet';
 import { dayIndex, formatClock, formatDuration } from '@/core/clock';
 import type { Outlook } from '@/core/evaluate';
 import { verdictLabel, prescriptionFor } from '@/core/prescriptions';
@@ -16,12 +15,10 @@ import { useSessions } from '@/storage/sessionStore';
 import {
   BandBadge,
   Button,
-  Divider,
   IconButton,
   Row,
   ScoreDial,
   Screen,
-  Section,
   Segmented,
   Text,
   radius,
@@ -62,7 +59,6 @@ const MODES = [
 export default function Home() {
   const t = useTheme();
   const onboarded = useApp((s) => s.onboarded);
-  const demoMode = useApp((s) => s.demoMode);
   const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
   const activatePreset = useApp((s) => s.activatePreset);
@@ -70,7 +66,6 @@ export default function Home() {
   const ctx = useCheckContext();
   const outlook = useOutlook(ctx);
   const sessions = useSessions((s) => s.index);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const today = useMemo(() => {
@@ -86,8 +81,13 @@ export default function Home() {
   const scheduleDetail = useMemo(() => {
     if (ctx.preset) return ctx.preset.subtitle;
     const nights = draft.sleeps.length;
+    if (nights === 0 && draft.trainings.length === 0 && draft.duties.length === 0) {
+      return 'No sleep logged yet · Tap to add';
+    }
     const avg = nights ? draft.sleeps.reduce((a, s) => a + sleepHours(s), 0) / nights : 0;
-    const parts = [`${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`];
+    const parts = [
+      nights === 0 ? 'No sleep logged' : `${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`,
+    ];
     if (ctx.mode === 'athlete') parts.push(`${draft.trainings.length} training`);
     else parts.push(`${draft.duties.length} duty leg${draft.duties.length === 1 ? '' : 's'}`);
     return parts.join(' · ');
@@ -113,24 +113,19 @@ export default function Home() {
     <Screen
       header={header}
       footer={
-        <>
-          <Button
-            label={
-              ctx.preset
-                ? deepCheck
-                  ? 'Start 3-min check (demo)'
-                  : 'Start 60s check (demo)'
-                : deepCheck
-                  ? 'Start 3-min check'
-                  : 'Start 60s check'
-            }
-            onPress={() => router.push('/check/precheck')}
-            accessibilityHint="Opens the check instructions"
-          />
-          {demoMode && (
-            <Button label="Demo presets" variant="ghost" onPress={() => setPresetsOpen(true)} />
-          )}
-        </>
+        <Button
+          label={
+            ctx.preset
+              ? deepCheck
+                ? 'Start 3-min check (demo)'
+                : 'Start 60s check (demo)'
+              : deepCheck
+                ? 'Start 3-min check'
+                : 'Start 60s check'
+          }
+          onPress={() => router.push('/check/precheck')}
+          accessibilityHint="Opens the check instructions"
+        />
       }
     >
       <Segmented
@@ -154,53 +149,57 @@ export default function Home() {
         </View>
       )}
 
-      <View style={styles.hero}>
-        {today ? (
-          <Pressable
-            onPress={() => router.push(`/result/${today.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Today's readiness ${today.score}, ${verdictLabel(today.mode, today.band)}. Open result.`}
-            style={styles.heroInner}
-          >
-            <ScoreDial score={today.score} size={200} caption="Readiness" />
-            <BandBadge
-              band={today.band}
-              label={prescriptionFor(today.mode, today.band).verdict}
-              size="lg"
-            />
-            <Text variant="caption" tone="secondary">
-              Checked at {formatClock(today.clock)}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.heroInner}>
-            <Text variant="heading" align="center" style={styles.heroCopy}>
-              {prompt?.title}
-            </Text>
-            <Text variant="body" tone="secondary" align="center" style={styles.heroCopy}>
-              {prompt?.body}
-            </Text>
-          </View>
-        )}
+      <View style={styles.body}>
+        <View style={styles.hero}>
+          {today ? (
+            <Pressable
+              onPress={() => router.push(`/result/${today.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Today's readiness ${today.score}, ${verdictLabel(today.mode, today.band)}. Open result.`}
+              style={styles.heroInner}
+            >
+              <ScoreDial score={today.score} size={156} caption="Readiness" />
+              <BandBadge
+                band={today.band}
+                label={prescriptionFor(today.mode, today.band).verdict}
+                size="lg"
+                style={styles.badgeNest}
+              />
+              <Text variant="caption" tone="secondary">
+                Checked at {formatClock(today.clock)}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.heroCard, { backgroundColor: t.surface }]}>
+              <Text variant="heading" align="center" style={styles.heroCopy}>
+                {prompt?.title}
+              </Text>
+              <Text variant="body" tone="secondary" align="center" style={styles.heroCopy}>
+                {prompt?.body}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <View style={[styles.card, { backgroundColor: t.bg, borderColor: t.hairline }]}>
+          <Text variant="overline" tone="secondary" accessibilityRole="header">
+            Next 24 hours
+          </Text>
+          <OutlookSummary
+            mode={ctx.mode}
+            outlook={outlook}
+            now={ctx.now}
+            band={today?.band}
+            height={112}
+            showHeadline={Boolean(today)}
+          />
+        </View>
+
+        <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>
+          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.push('/schedule')} />
+        </View>
       </View>
 
-      <Section title="Next 24 hours">
-        <OutlookSummary
-          mode={ctx.mode}
-          outlook={outlook}
-          now={ctx.now}
-          band={today?.band}
-          height={140}
-        />
-      </Section>
-
-      <Section>
-        <Divider />
-        <Row label="Schedule" detail={scheduleDetail} onPress={() => router.push('/schedule')} />
-        <Divider />
-      </Section>
-
-      <PresetSheet visible={presetsOpen} onClose={() => setPresetsOpen(false)} />
       <ReadinessGuide visible={guideOpen} mode={ctx.mode} onClose={() => setGuideOpen(false)} />
     </Screen>
   );
@@ -222,7 +221,7 @@ const styles = StyleSheet.create({
   wordmark: { letterSpacing: -0.4 },
   headerIcons: { flexDirection: 'row' },
   demo: {
-    marginTop: space.lg,
+    marginTop: space.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
@@ -230,7 +229,29 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     borderRadius: radius.md,
   },
-  hero: { alignItems: 'center', paddingVertical: space.xl },
-  heroInner: { alignItems: 'center', gap: space.md },
+  body: { gap: space.md, paddingBottom: space.md },
+  hero: { alignItems: 'center', paddingTop: space.md, paddingBottom: space.xs },
+  heroInner: { alignItems: 'center', gap: space.xs },
+  badgeNest: { marginTop: -space.xs },
+  heroCard: {
+    width: '100%',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
+    borderRadius: radius.md,
+  },
   heroCopy: { maxWidth: 320 },
+  card: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    padding: space.md,
+    gap: space.sm,
+  },
+  scheduleCard: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    overflow: 'hidden',
+  },
 });

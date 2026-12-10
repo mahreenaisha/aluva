@@ -60,20 +60,26 @@ export default function History() {
   const insets = useSafeAreaInsets();
   const now = useRealNow();
   const mode = useApp((s) => s.mode);
+  const demoMode = useApp((s) => s.demoMode);
   const index = useSessions((s) => s.index);
   const [range, setRange] = useState<'7' | '30'>('7');
 
   const { daily, inRange } = useMemo(() => {
     const days = Number(range);
     const today = dayIndex(now);
-    const inRange = index.filter((s) => s.mode === mode && today - dayIndex(s.clock) < days);
+    const inRange = index.filter(
+      (s) =>
+        s.mode === mode &&
+        today - dayIndex(s.clock) < days &&
+        (demoMode || (s.source !== 'scripted' && s.presetId == null)),
+    );
     const daily: (number | null)[] = Array.from({ length: days }, () => null);
     for (const s of [...inRange].reverse()) {
       const slot = days - 1 - (today - dayIndex(s.clock));
       if (slot >= 0) daily[slot] = s.score;
     }
     return { daily, inRange };
-  }, [index, mode, now, range]);
+  }, [index, mode, demoMode, now, range]);
 
   const scores = inRange.map((s) => s.score);
   const avg = mean(scores);

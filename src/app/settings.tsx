@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
+import { PresetSheet } from '@/components/PresetSheet';
 import type { Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { deviceKey, getBaseline, resetBaseline } from '@/storage/baselineStore';
@@ -46,6 +47,7 @@ function SwitchRow({
 export default function Settings() {
   const s = useApp();
   const [, rerender] = useState(0);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const tier = s.benchmark?.tier ?? 'A';
   const baseline = getBaseline(tier);
   const identity = getIdentityProfile();
@@ -170,10 +172,17 @@ export default function Settings() {
         <Divider />
         <SwitchRow
           label="Demo mode"
-          detail="Adds preset scenarios with a simulated clock to the home screen"
+          detail="Unlock preset scenarios with a simulated clock for demos"
           value={s.demoMode}
           onChange={s.setDemoMode}
         />
+        {s.demoMode && (
+          <Row
+            label="Demo presets"
+            detail="Rested athlete, Overtrained lifter, Loco pilot"
+            onPress={() => setPresetsOpen(true)}
+          />
+        )}
         <Divider />
       </Section>
 
@@ -200,6 +209,7 @@ export default function Settings() {
           phone. A screening aid, not a medical device.
         </Text>
       </View>
+      <PresetSheet visible={presetsOpen} onClose={() => setPresetsOpen(false)} />
     </Screen>
   );
 }

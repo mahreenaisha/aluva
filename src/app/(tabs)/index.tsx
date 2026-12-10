@@ -114,6 +114,13 @@ export default function Home() {
   if (!onboarded) return <Redirect href="/onboarding" />;
 
   const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
+  const checkLabel = ctx.preset
+    ? deepCheck
+      ? 'Start 3-min check (demo)'
+      : 'Start 60s check (demo)'
+    : deepCheck
+      ? 'Start 3-min check'
+      : 'Start 60s check';
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={[styles.wordmark, { color: t.accent }]}>
@@ -121,31 +128,13 @@ export default function Home() {
       </Text>
       <View style={styles.headerIcons}>
         <IconButton icon="help" label="Help" onPress={() => setGuideOpen(true)} />
-        <IconButton icon="history" label="History" onPress={() => router.push('/history')} />
         <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
       </View>
     </View>
   );
 
   return (
-    <Screen
-      header={header}
-      footer={
-        <Button
-          label={
-            ctx.preset
-              ? deepCheck
-                ? 'Start 3-min check (demo)'
-                : 'Start 60s check (demo)'
-              : deepCheck
-                ? 'Start 3-min check'
-                : 'Start 60s check'
-          }
-          onPress={() => router.push('/check/precheck')}
-          accessibilityHint="Opens the check instructions"
-        />
-      }
-    >
+    <Screen header={header} insetBottom={false}>
       <Segmented
         options={MODES}
         value={ctx.mode}
@@ -199,6 +188,13 @@ export default function Home() {
           )}
         </View>
 
+        <Button
+          label={checkLabel}
+          size="md"
+          onPress={() => router.push('/check/precheck')}
+          accessibilityHint="Opens the check instructions"
+        />
+
         <View style={[styles.card, { backgroundColor: t.bg, borderColor: t.hairline }]}>
           <Text variant="overline" tone="secondary" accessibilityRole="header">
             Next 24 hours
@@ -220,7 +216,7 @@ export default function Home() {
         </View>
 
         <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>
-          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.push('/schedule')} />
+          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.navigate('/schedule')} />
         </View>
       </View>
 

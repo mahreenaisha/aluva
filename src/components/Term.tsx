@@ -69,7 +69,7 @@ function TipCard({ tip, onClose }: { tip: Tip | null; onClose: () => void }) {
       />
       <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <View
-          style={[styles.card, position, { backgroundColor: t.bg, borderColor: t.hairline }]}
+          style={[styles.card, position, { backgroundColor: t.bg, borderColor: t.accent }]}
           accessibilityRole="summary"
           accessibilityLabel={`${tip.title}. ${tip.body}`}
         >
@@ -167,7 +167,7 @@ export function Term({
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1.5,
     borderRadius: radius.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,

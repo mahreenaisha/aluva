@@ -21,10 +21,19 @@ export interface ScreenProps {
   footer?: ReactNode;
   header?: ReactNode;
   contentStyle?: ViewStyle;
+  /** Skip the home-indicator inset. Tab screens sit above a bar that already includes it. */
+  insetBottom?: boolean;
 }
 
 /** Safe-area aware page with content capped at a readable width on tablets. */
-export function Screen({ children, scroll = true, footer, header, contentStyle }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = true,
+  footer,
+  header,
+  contentStyle,
+  insetBottom = true,
+}: ScreenProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const body = <View style={[styles.content, contentStyle]}>{children}</View>;
@@ -35,7 +44,7 @@ export function Screen({ children, scroll = true, footer, header, contentStyle }
         <ScrollView
           contentContainerStyle={[
             styles.scroll,
-            !footer && { paddingBottom: insets.bottom + space.xl },
+            !footer && { paddingBottom: (insetBottom ? insets.bottom : 0) + space.xl },
           ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -72,14 +81,18 @@ export function Header({ title, onBack, left, right }: HeaderProps) {
       <View style={styles.headerSide}>
         {onBack ? <IconButton icon="chevron-left" label="Back" onPress={onBack} /> : left}
       </View>
-      <Text
-        variant="bodyStrong"
-        numberOfLines={1}
-        style={styles.headerTitle}
-        accessibilityRole="header"
-      >
-        {title ?? ''}
-      </Text>
+      {title != null ? (
+        <Text
+          variant="bodyStrong"
+          numberOfLines={1}
+          style={styles.headerTitle}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+      ) : (
+        <View style={styles.headerTitle} />
+      )}
       <View style={[styles.headerSide, styles.headerRight]}>{right}</View>
     </View>
   );

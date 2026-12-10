@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Line, Rect } from 'react-native-svg';
@@ -334,7 +333,6 @@ export default function ScheduleScreen() {
     (next: Partial<ScheduleDraft>) => setDraft(mode, { ...draft, ...next }),
     [draft, mode, setDraft],
   );
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const showLockedNotice = (reason: LockReason | null) =>
     Alert.alert(
@@ -378,7 +376,7 @@ export default function ScheduleScreen() {
 
   if (ctx.preset) {
     return (
-      <Screen header={<Header title="Schedule" onBack={back} />}>
+      <Screen header={<Header title="Schedule" />} insetBottom={false}>
         <View style={styles.readonly}>
           <Text variant="heading">Demo preset active</Text>
           <Text variant="body" tone="secondary">
@@ -638,8 +636,8 @@ export default function ScheduleScreen() {
 
   return (
     <Screen
-      header={<Header title={mode === 'athlete' ? 'Sleep and training' : 'Roster and sleep'} onBack={back} />}
-      footer={<Button label="Done" onPress={back} />}
+      header={<Header title={mode === 'athlete' ? 'Sleep and training' : 'Roster and sleep'} />}
+      insetBottom={false}
     >
       <Timeline72h
         schedule={ctx.schedule}

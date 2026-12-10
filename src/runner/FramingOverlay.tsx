@@ -3,7 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Text, layout, radius, space } from '@/ui';
+import { Button, IconButton, Text, layout, radius, space } from '@/ui';
 
 import type { Framing } from './useOcularSession';
 
@@ -55,7 +55,7 @@ export const FramingOverlay = memo(function FramingOverlay({
       </Svg>
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]}>
-        <Button label="Cancel" variant="ghost" size="md" onPress={onClose} palette="dark" />
+        <IconButton icon="chevron-left" label="Back" onPress={onClose} color="#FFFFFF" />
       </View>
 
       <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>

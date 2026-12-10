@@ -33,7 +33,7 @@ export default function RootLayout() {
             animationDuration: 220,
           }}
         >
-          <Stack.Screen name="index" options={{ animation: 'fade' }} />
+          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen
             name="check/run"

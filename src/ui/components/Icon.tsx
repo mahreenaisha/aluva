@@ -6,6 +6,7 @@ import { useTheme } from '../theme';
 export type IconName =
   | 'chevron-left'
   | 'chevron-right'
+  | 'home'
   | 'close'
   | 'settings'
   | 'history'
@@ -23,6 +24,7 @@ export type IconName =
 const PATHS: Record<IconName, string> = {
   'chevron-left': 'M15 5l-7 7 7 7',
   'chevron-right': 'M9 5l7 7-7 7',
+  home: 'M4.5 20V11L12 4.5 19.5 11V20h-5.2v-6H9.7V20H4.5z',
   close: 'M6 6l12 12M18 6L6 18',
   settings:
     'M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7.6 7.6 0 01-2 1.2l-.3 2h-4l-.3-2a7.6 7.6 0 01-2-1.2l-1.9.7-2-3.4 1.6-1.2a7.7 7.7 0 010-2.4L3 9.9l2-3.4 1.9.7a7.6 7.6 0 012-1.2l.3-2h4l.3 2a7.6 7.6 0 012 1.2l1.9-.7 2 3.4-1.6 1.2a7.7 7.7 0 010 2.4z',

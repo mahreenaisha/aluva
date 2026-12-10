@@ -16,7 +16,6 @@ import {
   Button,
   Divider,
   Header,
-  IconButton,
   Row,
   ScoreDial,
   Screen,
@@ -210,26 +209,17 @@ export default function Result() {
         header={
           <Header
             title={session.presetId ? 'Demo result' : formatSessionDate(session.clock, realNow)}
-            right={<IconButton icon="close" label="Close" onPress={close} />}
+            onBack={close}
           />
         }
         footer={
-          <>
-            {f.band === 'AMBER' && !session.deep && (
-              <Button
-                label="3-minute retest"
-                onPress={() =>
-                  router.replace({ pathname: '/check/precheck', params: { deep: '1' } })
-                }
-                accessibilityHint="A longer test for a more confident verdict"
-              />
-            )}
+          f.band === 'AMBER' && !session.deep ? (
             <Button
-              label="Done"
-              variant={f.band === 'AMBER' && !session.deep ? 'ghost' : 'primary'}
-              onPress={close}
+              label="3-minute retest"
+              onPress={() => router.replace({ pathname: '/check/precheck', params: { deep: '1' } })}
+              accessibilityHint="A longer test for a more confident verdict"
             />
-          </>
+          ) : undefined
         }
       >
         <View style={styles.hero}>

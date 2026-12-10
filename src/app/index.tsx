@@ -31,7 +31,19 @@ function uncheckedCopy(
   mode: Mode,
   outlook: Outlook,
   now: LocalHours,
+  hasSleep: boolean,
 ): { title: string; body: string } {
+  if (!hasSleep) {
+    return mode === 'athlete'
+      ? {
+          title: 'Ready when you are.',
+          body: 'Log recent sleep for your peak window, or start a check right away.',
+        }
+      : {
+          title: 'Check in before you sign on.',
+          body: 'Add sleep and duty legs for shift alerts, or start a check now.',
+        };
+  }
   if (mode === 'athlete') {
     const peak = outlook.peakWindow;
     if (!peak) {
@@ -97,7 +109,8 @@ export default function Home() {
 
   if (!onboarded) return <Redirect href="/onboarding" />;
 
-  const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
+  const hasSleep = ctx.schedule.sleeps.length > 0;
+  const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now, hasSleep);
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={[styles.wordmark, { color: t.accent }]}>
@@ -187,14 +200,20 @@ export default function Home() {
           <Text variant="overline" tone="secondary" accessibilityRole="header">
             Next 24 hours
           </Text>
-          <OutlookSummary
-            mode={ctx.mode}
-            outlook={outlook}
-            now={ctx.now}
-            band={today?.band}
-            height={112}
-            showHeadline={Boolean(today)}
-          />
+          {hasSleep ? (
+            <OutlookSummary
+              mode={ctx.mode}
+              outlook={outlook}
+              now={ctx.now}
+              band={today?.band}
+              height={112}
+              showHeadline={Boolean(today)}
+            />
+          ) : (
+            <Text variant="caption" tone="secondary">
+              Add recent sleep in Schedule to forecast your next 24 hours.
+            </Text>
+          )}
         </View>
 
         <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>

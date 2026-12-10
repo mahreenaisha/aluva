@@ -103,6 +103,7 @@ function Timeline72h({
 }) {
   const t = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
+  const hasSleep = schedule.sleeps.length > 0;
   const band = bandForScore(score);
   const winStart = now - 72;
   const xFor = (h: number) => Math.max(0, Math.min(trackWidth, ((h - winStart) / 72) * trackWidth));
@@ -130,14 +131,16 @@ function Timeline72h({
           </Text>
           <View style={styles.scoreRow}>
             <Text variant="heading" tabular>
-              {Math.round(score)}
+              {hasSleep ? Math.round(score) : '–'}
             </Text>
-            <BandBadge band={band} label={band === 'GREEN' ? 'Good' : band === 'AMBER' ? 'Moderate' : 'Low'} />
+            {hasSleep && (
+              <BandBadge band={band} label={band === 'GREEN' ? 'Good' : band === 'AMBER' ? 'Moderate' : 'Low'} />
+            )}
           </View>
         </View>
         <View style={styles.summaryRight}>
           <Text variant="caption" tone="secondary" align="right">
-            Sleep battery {Math.round(reservoir)}%
+            Sleep battery {hasSleep ? `${Math.round(reservoir)}%` : '–'}
           </Text>
           <Text variant="caption" tone="secondary" align="right" tabular>
             Sleep 72h · {formatDuration(sleep72h)}

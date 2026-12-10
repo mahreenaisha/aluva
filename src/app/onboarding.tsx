@@ -75,7 +75,7 @@ export default function Onboarding() {
 
   const finish = (useCamera: boolean) => {
     complete(mode, useCamera);
-    router.replace('/schedule');
+    router.replace('/');
   };
 
   const dots = (

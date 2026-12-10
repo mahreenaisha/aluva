@@ -1,4 +1,7 @@
 -keep class com.google.mediapipe.** { *; }
+-keep class com.google.common.flogger.** { *; }
+-keep class com.google.protobuf.** { *; }
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
 -keep class com.margelo.nitro.aluva.facelandmarker.** { *; }
 -dontwarn com.google.mediapipe.proto.**
 -dontwarn com.google.ai.edge.litertlm.**

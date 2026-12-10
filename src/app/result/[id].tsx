@@ -39,10 +39,13 @@ function notesFor(f: FusionResult, s: SessionDetail): string[] {
   if (f.overrides.includes('lapses')) {
     notes.push(`${s.pvt.lapses} attention lapses. Hard override to Red.`);
   }
+  if (f.overrides.includes('liveness')) {
+    notes.push('Liveness check failed (no natural blinks or eyes did not follow targets). Hard override to Red.');
+  }
   if (f.dutyCapped) {
     notes.push(
       f.dutyCapReason === 'liveness'
-        ? 'Eye movements did not follow the targets, so the camera check could not confirm alertness. Capped at Caution.'
+        ? 'Corner target eye-tracking was incomplete, so liveness could not be verified. Capped at Caution.'
         : 'Not enough camera evidence for Fit. Capped at Caution.',
     );
   }

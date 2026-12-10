@@ -142,7 +142,7 @@ export interface OcularResult {
 
 // ---- Fusion -----------------------------------------------------------------
 
-export type OverrideReason = 'microsleep' | 'perclos' | 'lapses';
+export type OverrideReason = 'microsleep' | 'perclos' | 'lapses' | 'liveness';
 
 export interface FusionResult {
   score: number;

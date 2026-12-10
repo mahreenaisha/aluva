@@ -17,7 +17,8 @@ export interface FusionInput {
 export function fuseReadiness({ mode, scheduleScore, pvt, ocular }: FusionInput): FusionResult {
   const F = PARAMS.fusion;
   const wCam = ocular?.wCam ?? 0;
-  const cameraTrusted = ocular != null && wCam >= F.camConfidenceMin;
+  const livenessFailed = ocular?.liveness === 'failed';
+  const cameraTrusted = ocular != null && wCam >= F.camConfidenceMin && !livenessFailed;
 
   const weights = cameraTrusted
     ? { ...F.withCamera }
@@ -29,22 +30,23 @@ export function fuseReadiness({ mode, scheduleScore, pvt, ocular }: FusionInput)
   );
   let band = bandFor(score);
 
-  // Hard safety overrides: acute CNS failure downgrades regardless of the average.
+  // Hard safety overrides: acute CNS failure (or failed liveness in Duty mode) forces Red.
   const overrides: OverrideReason[] = [];
   if (cameraTrusted && ocular!.microsleeps >= F.hardRed.microsleeps) overrides.push('microsleep');
   if (cameraTrusted && ocular!.perclos >= F.hardRed.perclos) overrides.push('perclos');
   if (pvt.lapses >= F.hardRed.lapses) overrides.push('lapses');
+  if (mode === 'duty' && livenessFailed) overrides.push('liveness');
   if (overrides.length > 0) {
     band = 'RED';
     score = Math.min(score, F.bands.amber - 1);
   }
 
-  // Duty mode needs camera evidence (and a live face) to clear someone as FIT.
+  // Duty mode needs verified camera + liveness evidence to clear someone as FIT.
   let dutyCapped = false;
   let dutyCapReason: FusionResult['dutyCapReason'];
   if (mode === 'duty' && band === 'GREEN') {
     if (!cameraTrusted) dutyCapReason = 'camera';
-    else if (ocular!.liveness === 'failed') dutyCapReason = 'liveness';
+    else if (ocular!.liveness !== 'passed') dutyCapReason = 'liveness';
     if (dutyCapReason) {
       dutyCapped = true;
       band = 'AMBER';

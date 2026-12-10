@@ -145,7 +145,7 @@ describe('ocular analysis', () => {
   it('passes liveness when gaze follows targets and measures latency', () => {
     const r = analyzeOcular(series({ closures: blinks(4000, 150), jumps, gazeLatency: 250 }), opts(jumps));
     expect(r.liveness).toBe('passed');
-    expect(r.rGaze!).toBeGreaterThan(0.8);
+    expect(r.rGaze!).toBeGreaterThan(0.7);
     expect(r.gazeLatencyMs!).toBeGreaterThan(200);
     expect(r.gazeLatencyMs!).toBeLessThan(320);
   });
@@ -157,6 +157,13 @@ describe('ocular analysis', () => {
 
   it('fails liveness when eyes ignore the targets', () => {
     const r = analyzeOcular(series({ closures: blinks(4000, 150) }), opts(jumps));
+    expect(r.liveness).toBe('failed');
+  });
+
+  it('fails liveness when gaze only moves along one axis', () => {
+    const buf = series({ closures: blinks(4000, 150), jumps, gazeLatency: 200 });
+    for (let i = 0; i < buf.length; i++) buf.gazeY[i] = 0;
+    const r = analyzeOcular(buf, opts(jumps));
     expect(r.liveness).toBe('failed');
   });
 

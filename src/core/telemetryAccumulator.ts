@@ -192,6 +192,8 @@ export function analyzeOcular(buf: SampleBuffer, opts: OcularAnalysisOptions): O
     } else {
       liveness = 'passed';
     }
+  } else if (opts.jumps.length >= P.livenessMinJumps) {
+    livenessReason = 'Too few valid eye frames during corner targets';
   }
 
   const S = PARAMS.scoring.ocular;
@@ -265,7 +267,16 @@ function analyzeGaze(
 
   const rx = pearson(gx, tx);
   const ry = pearson(gy, ty);
-  const rGaze = rx == null && ry == null ? null : Math.max(Math.abs(rx ?? 0), Math.abs(ry ?? 0));
+  const absRx = rx == null ? null : Math.abs(rx);
+  const absRy = ry == null ? null : Math.abs(ry);
+  // Require both axes to track when targets span both X and Y so 1D head swaying cannot pass.
+  let rGaze: number | null;
+  if (absRx != null && absRy != null) {
+    const minAxis = Math.min(absRx, absRy);
+    rGaze = minAxis < 0.25 ? minAxis : (absRx + absRy) / 2;
+  } else {
+    rGaze = absRx ?? absRy ?? null;
+  }
   const jumpsAnalysed = perJump.filter((s) => s.length >= 3).length;
 
   // Front cameras may mirror the image: align the sign using the correlation.

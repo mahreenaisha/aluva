@@ -171,10 +171,25 @@ describe('fusion', () => {
     expect(f.dutyCapReason).toBe('camera');
   });
 
-  it('caps duty mode at CAUTION when liveness fails', () => {
+  it('forces RED in duty mode and distrusts camera when liveness fails', () => {
     const f = fuseReadiness({ mode: 'duty', scheduleScore: 95, pvt: pvt(100), ocular: ocular({ liveness: 'failed' }) });
+    expect(f.cameraTrusted).toBe(false);
+    expect(f.band).toBe('RED');
+    expect(f.overrides).toContain('liveness');
+    expect(f.score).toBeLessThanOrEqual(49);
+  });
+
+  it('caps duty mode at CAUTION when liveness was not verified', () => {
+    const f = fuseReadiness({ mode: 'duty', scheduleScore: 95, pvt: pvt(100), ocular: ocular({ liveness: 'not_checked' }) });
     expect(f.band).toBe('AMBER');
+    expect(f.dutyCapped).toBe(true);
     expect(f.dutyCapReason).toBe('liveness');
+  });
+
+  it('distrusts camera in athlete mode when liveness fails without forcing RED', () => {
+    const f = fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(100), ocular: ocular({ liveness: 'failed', score: 30 }) });
+    expect(f.cameraTrusted).toBe(false);
+    expect(f.band).toBe('GREEN');
   });
 
   it('athlete mode is never capped for missing camera', () => {

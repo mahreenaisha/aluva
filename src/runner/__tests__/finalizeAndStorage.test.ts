@@ -346,5 +346,17 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     expect(useApp.getState().onboarded).toBe(false);
     expect(useApp.getState().benchmark).toBeNull();
     expect(useApp.getState().deepCheck).toBe(false);
+    expect(useApp.getState().drafts.athlete).toEqual({
+      sleeps: [],
+      trainings: [],
+      duties: [],
+      plannedBedtime: null,
+    });
+    expect(useApp.getState().drafts.duty).toEqual({
+      sleeps: [],
+      trainings: [],
+      duties: [],
+      plannedBedtime: null,
+    });
   });
 });

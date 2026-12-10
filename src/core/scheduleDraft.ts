@@ -216,6 +216,18 @@ export function draftToSchedule(draft: ScheduleDraft, now: LocalHours): Schedule
   return { sleeps, trainings, duties, plannedBedtime: planned };
 }
 
+export function emptyDraft(): ScheduleDraft {
+  return { sleeps: [], trainings: [], duties: [], plannedBedtime: null };
+}
+
+export function isUntouchedDefaultDraft(d: ScheduleDraft): boolean {
+  return (
+    d.sleeps.every((s) => Boolean(s.isDefault) && (s.edits ?? 0) === 0) &&
+    d.trainings.every((tr) => Boolean(tr.isDefault) && (tr.edits ?? 0) === 0) &&
+    d.duties.every((dy) => Boolean(dy.isDefault) && (dy.edits ?? 0) === 0)
+  );
+}
+
 export function defaultDraft(mode: Mode): ScheduleDraft {
   if (mode === 'athlete') {
     return {

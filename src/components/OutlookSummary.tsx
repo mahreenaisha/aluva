@@ -28,6 +28,7 @@ export interface OutlookSummaryProps {
   now: LocalHours;
   band?: Band;
   height?: number;
+  showHeadline?: boolean;
 }
 
 export const OutlookSummary = memo(function OutlookSummary({
@@ -36,6 +37,7 @@ export const OutlookSummary = memo(function OutlookSummary({
   now,
   band,
   height,
+  showHeadline = true,
 }: OutlookSummaryProps) {
   const headline = outlookHeadline(mode, outlook, now);
   return (
@@ -49,8 +51,13 @@ export const OutlookSummary = memo(function OutlookSummary({
         height={height}
         accessibilityLabel={`Alertness curve for the next 24 hours. ${headline}`}
       />
-      <Text variant="label" tone="secondary">
-        {headline}
+      {showHeadline && (
+        <Text variant="label" tone="secondary">
+          {headline}
+        </Text>
+      )}
+      <Text variant="caption" tone="tertiary">
+        Higher is fresher. The dot is now. Grey is sleep.
       </Text>
     </View>
   );

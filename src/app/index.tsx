@@ -2,32 +2,54 @@ import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { OutlookSummary } from '@/components/OutlookSummary';
+import { outlookHeadline, OutlookSummary } from '@/components/OutlookSummary';
 import { ReadinessGuide } from '@/components/ReadinessGuide';
-import { PresetSheet } from '@/components/PresetSheet';
-import { Stat, StatRow } from '@/components/Stat';
 import { dayIndex, formatClock, formatDuration } from '@/core/clock';
+import type { Outlook } from '@/core/evaluate';
 import { verdictLabel, prescriptionFor } from '@/core/prescriptions';
 import { sleepHours } from '@/core/scheduleDraft';
-import type { Mode } from '@/core/types';
+import type { LocalHours, Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { useCheckContext, useOutlook } from '@/state/context';
 import { useSessions } from '@/storage/sessionStore';
 import {
   BandBadge,
   Button,
-  Divider,
   IconButton,
   Row,
   ScoreDial,
   Screen,
-  Section,
   Segmented,
   Text,
   radius,
   space,
   useTheme,
 } from '@/ui';
+import { formatWindow } from '@/ui/format';
+
+function uncheckedCopy(
+  mode: Mode,
+  outlook: Outlook,
+  now: LocalHours,
+): { title: string; body: string } {
+  if (mode === 'athlete') {
+    const peak = outlook.peakWindow;
+    if (!peak) {
+      return {
+        title: 'No training window left before your next sleep.',
+        body: 'A check still tells you whether today is for hard work or rest.',
+      };
+    }
+    const when = formatWindow(peak, now);
+    return peak.meetsFloor
+      ? { title: `Your best window is ${when}.`, body: 'Check in to confirm you should use it.' }
+      : {
+          title: `Best time left is ${when}.`,
+          body: 'It is below ideal. Check in before you train.',
+        };
+  }
+  return { title: outlookHeadline(mode, outlook, now), body: 'Check in before you sign on.' };
+}
 
 const MODES = [
   { value: 'athlete', label: 'Athlete' },
@@ -37,7 +59,6 @@ const MODES = [
 export default function Home() {
   const t = useTheme();
   const onboarded = useApp((s) => s.onboarded);
-  const demoMode = useApp((s) => s.demoMode);
   const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
   const activatePreset = useApp((s) => s.activatePreset);
@@ -45,7 +66,6 @@ export default function Home() {
   const ctx = useCheckContext();
   const outlook = useOutlook(ctx);
   const sessions = useSessions((s) => s.index);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const today = useMemo(() => {
@@ -61,8 +81,13 @@ export default function Home() {
   const scheduleDetail = useMemo(() => {
     if (ctx.preset) return ctx.preset.subtitle;
     const nights = draft.sleeps.length;
+    if (nights === 0 && draft.trainings.length === 0 && draft.duties.length === 0) {
+      return 'No sleep logged yet · Tap to add';
+    }
     const avg = nights ? draft.sleeps.reduce((a, s) => a + sleepHours(s), 0) / nights : 0;
-    const parts = [`${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`];
+    const parts = [
+      nights === 0 ? 'No sleep logged' : `${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`,
+    ];
     if (ctx.mode === 'athlete') parts.push(`${draft.trainings.length} training`);
     else parts.push(`${draft.duties.length} duty leg${draft.duties.length === 1 ? '' : 's'}`);
     return parts.join(' · ');
@@ -70,7 +95,7 @@ export default function Home() {
 
   if (!onboarded) return <Redirect href="/onboarding" />;
 
-  const a = outlook.assessment;
+  const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={styles.wordmark}>
@@ -88,24 +113,19 @@ export default function Home() {
     <Screen
       header={header}
       footer={
-        <>
-          <Button
-            label={
-              ctx.preset
-                ? deepCheck
-                  ? 'Start 3-min check (demo)'
-                  : 'Start 60s check (demo)'
-                : deepCheck
-                  ? 'Start 3-min check'
-                  : 'Start 60s check'
-            }
-            onPress={() => router.push('/check/precheck')}
-            accessibilityHint="Opens the check instructions"
-          />
-          {demoMode && (
-            <Button label="Demo presets" variant="ghost" onPress={() => setPresetsOpen(true)} />
-          )}
-        </>
+        <Button
+          label={
+            ctx.preset
+              ? deepCheck
+                ? 'Start 3-min check (demo)'
+                : 'Start 60s check (demo)'
+              : deepCheck
+                ? 'Start 3-min check'
+                : 'Start 60s check'
+          }
+          onPress={() => router.push('/check/precheck')}
+          accessibilityHint="Opens the check instructions"
+        />
       }
     >
       <Segmented
@@ -123,63 +143,63 @@ export default function Home() {
               Simulated clock {formatClock(ctx.now)}
             </Text>
           </View>
-          <Pressable
-            onPress={() => activatePreset(null)}
-            accessibilityRole="button"
-            hitSlop={12}
-          >
+          <Pressable onPress={() => activatePreset(null)} accessibilityRole="button" hitSlop={12}>
             <Text variant="label">Exit</Text>
           </Pressable>
         </View>
       )}
 
-      <View style={styles.hero}>
-        {today ? (
-          <Pressable
-            onPress={() => router.push(`/result/${today.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Today's readiness ${today.score}, ${verdictLabel(today.mode, today.band)}. Open result.`}
-            style={styles.heroInner}
-          >
-            <ScoreDial score={today.score} size={200} caption="Readiness" />
-            <BandBadge
-              band={today.band}
-              label={prescriptionFor(today.mode, today.band).verdict}
-              size="lg"
-            />
-            <Text variant="caption" tone="secondary">
-              Checked at {formatClock(today.clock)}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.heroInner}>
-            <ScoreDial score={null} size={200} caption="Not checked today" />
-            <Text variant="body" tone="secondary" align="center" style={styles.heroCopy}>
-              {ctx.mode === 'athlete'
-                ? `A ${deepCheck ? '3-minute' : '60-second'} reaction and eye check tells you whether to push, hold, or deload.`
-                : `A ${deepCheck ? '3-minute' : '60-second'} vigilance check before sign-on: Fit, Caution or Unfit.`}
-            </Text>
-          </View>
-        )}
+      <View style={styles.body}>
+        <View style={styles.hero}>
+          {today ? (
+            <Pressable
+              onPress={() => router.push(`/result/${today.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Today's readiness ${today.score}, ${verdictLabel(today.mode, today.band)}. Open result.`}
+              style={styles.heroInner}
+            >
+              <ScoreDial score={today.score} size={156} caption="Readiness" />
+              <BandBadge
+                band={today.band}
+                label={prescriptionFor(today.mode, today.band).verdict}
+                size="lg"
+                style={styles.badgeNest}
+              />
+              <Text variant="caption" tone="secondary">
+                Checked at {formatClock(today.clock)}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={[styles.heroCard, { backgroundColor: t.surface }]}>
+              <Text variant="heading" align="center" style={styles.heroCopy}>
+                {prompt?.title}
+              </Text>
+              <Text variant="body" tone="secondary" align="center" style={styles.heroCopy}>
+                {prompt?.body}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <View style={[styles.card, { backgroundColor: t.bg, borderColor: t.hairline }]}>
+          <Text variant="overline" tone="secondary" accessibilityRole="header">
+            Next 24 hours
+          </Text>
+          <OutlookSummary
+            mode={ctx.mode}
+            outlook={outlook}
+            now={ctx.now}
+            band={today?.band}
+            height={112}
+            showHeadline={Boolean(today)}
+          />
+        </View>
+
+        <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>
+          <Row label="Schedule" detail={scheduleDetail} onPress={() => router.push('/schedule')} />
+        </View>
       </View>
 
-      <StatRow>
-        <Stat label="Sleep battery" value={`${Math.round(a.reservoir)}%`} />
-        <Stat label="Schedule score" value={String(Math.round(a.score))} />
-        <Stat label="Sleep, 72 h" value={formatDuration(a.effectiveSleep72h)} />
-      </StatRow>
-
-      <Section title="Next 24 hours">
-        <OutlookSummary mode={ctx.mode} outlook={outlook} now={ctx.now} band={today?.band} height={140} />
-      </Section>
-
-      <Section>
-        <Divider />
-        <Row label="Schedule" detail={scheduleDetail} onPress={() => router.push('/schedule')} />
-        <Divider />
-      </Section>
-
-      <PresetSheet visible={presetsOpen} onClose={() => setPresetsOpen(false)} />
       <ReadinessGuide visible={guideOpen} mode={ctx.mode} onClose={() => setGuideOpen(false)} />
     </Screen>
   );
@@ -201,7 +221,7 @@ const styles = StyleSheet.create({
   wordmark: { letterSpacing: -0.4 },
   headerIcons: { flexDirection: 'row' },
   demo: {
-    marginTop: space.lg,
+    marginTop: space.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
@@ -209,7 +229,29 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     borderRadius: radius.md,
   },
-  hero: { alignItems: 'center', paddingVertical: space.xl },
-  heroInner: { alignItems: 'center', gap: space.md },
+  body: { gap: space.md, paddingBottom: space.md },
+  hero: { alignItems: 'center', paddingTop: space.md, paddingBottom: space.xs },
+  heroInner: { alignItems: 'center', gap: space.xs },
+  badgeNest: { marginTop: -space.xs },
+  heroCard: {
+    width: '100%',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
+    borderRadius: radius.md,
+  },
   heroCopy: { maxWidth: 320 },
+  card: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    padding: space.md,
+    gap: space.sm,
+  },
+  scheduleCard: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    overflow: 'hidden',
+  },
 });

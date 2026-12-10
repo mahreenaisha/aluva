@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { Band } from '@/core/types';
 
@@ -12,9 +12,10 @@ export interface BandBadgeProps {
   band: Band;
   label?: string;
   size?: 'md' | 'lg';
+  style?: StyleProp<ViewStyle>;
 }
 
-export const BandBadge = memo(function BandBadge({ band, label, size = 'md' }: BandBadgeProps) {
+export const BandBadge = memo(function BandBadge({ band, label, size = 'md', style }: BandBadgeProps) {
   const t = useTheme();
   const text = label ?? BAND_WORD[band];
   return (
@@ -25,6 +26,7 @@ export const BandBadge = memo(function BandBadge({ band, label, size = 'md' }: B
         styles.badge,
         size === 'lg' && styles.lg,
         { backgroundColor: t.bandTint[band] },
+        style,
       ]}
     >
       <View style={[styles.dot, { backgroundColor: t.band[band] }]} />
@@ -39,7 +41,7 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     gap: space.sm,
     paddingHorizontal: space.md,
     paddingVertical: space.xs + 1,

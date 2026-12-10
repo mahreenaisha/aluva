@@ -35,7 +35,7 @@ const ATHLETE = [
   },
   {
     title: 'The big number',
-    body: 'That appears after the 60-second check. It mixes this schedule with how fast you tapped and, if the camera could see you, how open your eyes stayed. Green means push. Amber means keep it light. Red means rest.',
+    body: 'That appears on the home screen after you check in. It mixes your schedule with how fast you tapped and, if the camera could see you, how open your eyes stayed. Green means push. Amber means keep it light. Red means rest.',
   },
 ] as const;
 
@@ -51,7 +51,7 @@ const DUTY = [
   },
   {
     title: 'The big number',
-    body: 'That appears after the 60-second check. Fit means you can sign on. Caution means use a second pair of eyes. Unfit means rest before safety-critical work.',
+    body: 'That appears on the home screen after you check in. Fit means you can sign on. Caution means use a second pair of eyes. Unfit means rest before safety-critical work.',
   },
 ] as const;
 
@@ -78,6 +78,9 @@ export function ReadinessGuide({
   const extra = mode === 'athlete' ? ATHLETE : DUTY;
   return (
     <Sheet visible={visible} onClose={onClose} title="What this means">
+      <Text variant="body" tone="secondary" style={styles.lead}>
+        Sleep battery, the schedule score, and sleep over 72 hours are on the Schedule screen.
+      </Text>
       {SHARED.map((item) => (
         <Block key={item.title} title={item.title} body={item.body} />
       ))}
@@ -85,7 +88,7 @@ export function ReadinessGuide({
         <Block key={item.title} title={item.title} body={item.body} />
       ))}
       <Text variant="caption" tone="tertiary">
-        The numbers come from the sleep and training you enter under Schedule. A 60-second check
+        The schedule numbers come from the sleep and training you log. A check on the home screen
         makes the big readiness score.
       </Text>
     </Sheet>
@@ -93,5 +96,6 @@ export function ReadinessGuide({
 }
 
 const styles = StyleSheet.create({
+  lead: { marginBottom: space.lg },
   block: { gap: 4, marginBottom: space.lg },
 });

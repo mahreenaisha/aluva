@@ -8,8 +8,10 @@ import {
   defaultNewSleep,
   defaultNewTraining,
   draftToSchedule,
+  emptyDraft,
   entryDayOffset,
   entryLockState,
+  isUntouchedDefaultDraft,
   materializeDraft,
   maxTodayHour,
   nightTurnTemplate,
@@ -129,5 +131,22 @@ describe('schedule drafts', () => {
       isDefault: false,
     };
     expect(entryLockState('duty', futureDuty, now, nowMs).locked).toBe(false);
+  });
+
+  it('starts new schedules completely empty and identifies untouched default drafts', () => {
+    const empty = emptyDraft();
+    expect(empty).toEqual({ sleeps: [], trainings: [], duties: [], plannedBedtime: null });
+
+    const mat = materializeDraft(defaultDraft('athlete'), at(10), 1_700_000_000_000, true);
+    expect(isUntouchedDefaultDraft(mat)).toBe(true);
+    expect(
+      isUntouchedDefaultDraft({
+        ...mat,
+        sleeps: [{ ...mat.sleeps[0]!, edits: 1 }],
+      }),
+    ).toBe(false);
+
+    const out = scheduleOutlook('athlete', draftToSchedule(empty, at(14)), at(14));
+    expect(out.assessment.curve.length).toBeGreaterThan(0);
   });
 });

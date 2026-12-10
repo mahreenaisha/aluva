@@ -27,15 +27,16 @@ export interface ScreenProps {
 export function Screen({ children, scroll = true, footer, header, contentStyle }: ScreenProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const body = (
-    <View style={[styles.content, contentStyle]}>{children}</View>
-  );
+  const body = <View style={[styles.content, contentStyle]}>{children}</View>;
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top }]}>
       {header}
       {scroll ? (
         <ScrollView
-          contentContainerStyle={[styles.scroll, !footer && { paddingBottom: insets.bottom + space.xl }]}
+          contentContainerStyle={[
+            styles.scroll,
+            !footer && { paddingBottom: insets.bottom + space.xl },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -71,7 +72,12 @@ export function Header({ title, onBack, left, right }: HeaderProps) {
       <View style={styles.headerSide}>
         {onBack ? <IconButton icon="chevron-left" label="Back" onPress={onBack} /> : left}
       </View>
-      <Text variant="bodyStrong" numberOfLines={1} style={styles.headerTitle} accessibilityRole="header">
+      <Text
+        variant="bodyStrong"
+        numberOfLines={1}
+        style={styles.headerTitle}
+        accessibilityRole="header"
+      >
         {title ?? ''}
       </Text>
       <View style={[styles.headerSide, styles.headerRight]}>{right}</View>
@@ -86,7 +92,12 @@ export interface IconButtonProps {
   color?: string;
 }
 
-export const IconButton = memo(function IconButton({ icon, label, onPress, color }: IconButtonProps) {
+export const IconButton = memo(function IconButton({
+  icon,
+  label,
+  onPress,
+  color,
+}: IconButtonProps) {
   const t = useTheme();
   return (
     <Pressable
@@ -103,26 +114,41 @@ export const IconButton = memo(function IconButton({ icon, label, onPress, color
 
 export interface RowProps {
   label: string;
+  /** Replaces the label text when a row needs a tappable word. `label` stays the accessibility name. */
+  labelNode?: ReactNode;
   value?: string;
-  detail?: string;
+  detail?: ReactNode;
   onPress?: () => void;
   right?: ReactNode;
   tone?: 'primary' | 'secondary';
 }
 
-export const Row = memo(function Row({ label, value, detail, onPress, right, tone }: RowProps) {
+export const Row = memo(function Row({
+  label,
+  labelNode,
+  value,
+  detail,
+  onPress,
+  right,
+  tone,
+}: RowProps) {
   const t = useTheme();
+  const detailText = typeof detail === 'string' ? detail : undefined;
   const content = (
     <>
       <View style={styles.rowText}>
-        <Text variant="body" tone={tone}>
-          {label}
-        </Text>
-        {detail ? (
-          <Text variant="caption" tone="secondary">
-            {detail}
+        {labelNode ?? (
+          <Text variant="body" tone={tone}>
+            {label}
           </Text>
-        ) : null}
+        )}
+        {detailText != null ? (
+          <Text variant="caption" tone="secondary">
+            {detailText}
+          </Text>
+        ) : (
+          detail
+        )}
       </View>
       {value != null && (
         <Text variant="body" tone="secondary" tabular>
@@ -134,8 +160,15 @@ export const Row = memo(function Row({ label, value, detail, onPress, right, ton
     </>
   );
   if (!onPress) {
+    const group = labelNode == null && (detail == null || typeof detail === 'string');
     return (
-      <View style={styles.row} accessible accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}>
+      <View
+        style={styles.row}
+        accessible={group}
+        accessibilityLabel={
+          group ? [label, value, detailText].filter(Boolean).join(', ') : undefined
+        }
+      >
         {content}
       </View>
     );
@@ -152,7 +185,15 @@ export const Row = memo(function Row({ label, value, detail, onPress, right, ton
   );
 });
 
-export function Section({ title, children, aside }: { title?: string; children: ReactNode; aside?: ReactNode }) {
+export function Section({
+  title,
+  children,
+  aside,
+}: {
+  title?: string;
+  children: ReactNode;
+  aside?: ReactNode;
+}) {
   return (
     <View style={styles.section}>
       {(title || aside) && (

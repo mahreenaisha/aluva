@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useCameraPermission } from 'react-native-vision-camera';
 
+import { newRunEntry } from '@/runner/openResult';
 import { useApp } from '@/state/appStore';
 import { useCheckContext } from '@/state/context';
 import { Button, Header, Screen, Section, Segmented, Text, radius, space, useTheme } from '@/ui';
@@ -46,7 +47,7 @@ export default function PreCheck() {
   const start = () =>
     router.replace({
       pathname: '/check/run',
-      params: { camera: camera ? '1' : '0', deep: isDeep ? '1' : '0' },
+      params: { camera: camera ? '1' : '0', deep: isDeep ? '1' : '0', entry: newRunEntry() },
     });
 
   const onDurationChoice = (v: '60s' | '3m') => {

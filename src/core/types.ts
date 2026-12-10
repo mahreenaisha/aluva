@@ -52,7 +52,8 @@ export interface ScheduleAssessment {
   circadian: number;
   inertia: number;
   debt: number;
-  score: number;
+  /** Null until at least one sleep episode is logged. */
+  score: number | null;
   curve: CurvePoint[];
   /** Effective (quality-weighted) sleep in the trailing 72 h. */
   effectiveSleep72h: number;
@@ -148,7 +149,7 @@ export type IdentityStatus = 'enrolled' | 'matched' | 'mismatch' | 'not_checked'
 export interface FusionResult {
   score: number;
   band: Band;
-  subScores: { schedule: number; pvt: number; ocular: number | null };
+  subScores: { schedule: number | null; pvt: number; ocular: number | null };
   weights: { schedule: number; pvt: number; ocular: number };
   cameraTrusted: boolean;
   overrides: OverrideReason[];

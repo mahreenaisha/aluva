@@ -1,5 +1,5 @@
-import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { outlookHeadline, OutlookSummary } from '@/components/OutlookSummary';
@@ -11,7 +11,7 @@ import { sleepHours } from '@/core/scheduleDraft';
 import type { LocalHours, Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { useCheckContext, useOutlook } from '@/state/context';
-import { useSessions } from '@/storage/sessionStore';
+import { reloadSessions, useSessions } from '@/storage/sessionStore';
 import {
   BandBadge,
   Button,
@@ -32,6 +32,12 @@ function uncheckedCopy(
   outlook: Outlook,
   now: LocalHours,
 ): { title: string; body: string } {
+  if (outlook.assessment.score == null) {
+    return {
+      title: 'Log recent sleep, then check in.',
+      body: 'A schedule score appears after you add the nights you have slept.',
+    };
+  }
   if (mode === 'athlete') {
     const peak = outlook.peakWindow;
     if (!peak) {
@@ -67,6 +73,11 @@ export default function Home() {
   const outlook = useOutlook(ctx);
   const sessions = useSessions((s) => s.index);
   const [guideOpen, setGuideOpen] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      reloadSessions();
+    }, []),
+  );
 
   const today = useMemo(() => {
     const day = dayIndex(ctx.now);
@@ -187,14 +198,20 @@ export default function Home() {
           <Text variant="overline" tone="secondary" accessibilityRole="header">
             Next 24 hours
           </Text>
-          <OutlookSummary
-            mode={ctx.mode}
-            outlook={outlook}
-            now={ctx.now}
-            band={today?.band}
-            height={112}
-            showHeadline={Boolean(today)}
-          />
+          {outlook.assessment.score == null ? (
+            <Text variant="body" tone="secondary">
+              Log sleep to see a schedule score.
+            </Text>
+          ) : (
+            <OutlookSummary
+              mode={ctx.mode}
+              outlook={outlook}
+              now={ctx.now}
+              band={today?.band}
+              height={112}
+              showHeadline={Boolean(today)}
+            />
+          )}
         </View>
 
         <View style={[styles.scheduleCard, { backgroundColor: t.bg, borderColor: t.hairline }]}>

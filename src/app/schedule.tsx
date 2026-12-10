@@ -96,14 +96,14 @@ function Timeline72h({
 }: {
   schedule: Schedule;
   now: LocalHours;
-  score: number;
+  score: number | null;
   reservoir: number;
   sleep72h: number;
   mode: Mode;
 }) {
   const t = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
-  const band = bandForScore(score);
+  const band = score == null ? null : bandForScore(score);
   const winStart = now - 72;
   const xFor = (h: number) => Math.max(0, Math.min(trackWidth, ((h - winStart) / 72) * trackWidth));
 
@@ -129,20 +129,33 @@ function Timeline72h({
             Schedule score
           </Text>
           <View style={styles.scoreRow}>
-            <Text variant="heading" tabular>
-              {Math.round(score)}
+            <Text
+              variant="heading"
+              tabular
+              accessibilityLabel={score == null ? 'No schedule score yet' : `Schedule score ${Math.round(score)}`}
+            >
+              {score == null ? '—' : Math.round(score)}
             </Text>
-            <BandBadge band={band} label={band === 'GREEN' ? 'Good' : band === 'AMBER' ? 'Moderate' : 'Low'} />
+            {band != null && (
+              <BandBadge band={band} label={band === 'GREEN' ? 'Good' : band === 'AMBER' ? 'Moderate' : 'Low'} />
+            )}
           </View>
+          {score == null && (
+            <Text variant="caption" tone="secondary">
+              Log sleep to see a schedule score
+            </Text>
+          )}
         </View>
-        <View style={styles.summaryRight}>
-          <Text variant="caption" tone="secondary" align="right">
-            Sleep battery {Math.round(reservoir)}%
-          </Text>
-          <Text variant="caption" tone="secondary" align="right" tabular>
-            Sleep 72h · {formatDuration(sleep72h)}
-          </Text>
-        </View>
+        {score != null && (
+          <View style={styles.summaryRight}>
+            <Text variant="caption" tone="secondary" align="right">
+              Sleep battery {Math.round(reservoir)}%
+            </Text>
+            <Text variant="caption" tone="secondary" align="right" tabular>
+              Sleep 72h · {formatDuration(sleep72h)}
+            </Text>
+          </View>
+        )}
       </View>
 
       <View

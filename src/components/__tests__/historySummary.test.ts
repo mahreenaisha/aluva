@@ -87,4 +87,53 @@ describe('summarizeHistory', () => {
     expect(summary.daily[6]).toBe(89);
     expect(summary.markBand).toBe('GREEN');
   });
+
+  it('lists every same-day live check and charts the newest', () => {
+    const summary = summarizeHistory(
+      [
+        session({ id: 'third', clock: 10 * 24 + 18, createdAt: 3000, score: 91, band: 'GREEN', deep: true }),
+        session({ id: 'second', clock: 10 * 24 + 12, createdAt: 2000, score: 70, band: 'AMBER', deep: true }),
+        session({ id: 'first', clock: 10 * 24 + 8, createdAt: 1000, score: 40, band: 'RED', deep: true }),
+      ],
+      'athlete',
+      now,
+      7,
+      false,
+    );
+
+    expect(summary.sessions.map((s) => s.id)).toEqual(['third', 'second', 'first']);
+    expect(summary.daysChecked).toBe(1);
+    expect(summary.daily[6]).toBe(91);
+    expect(summary.days[6]).toEqual({ day: 10, score: 91, band: 'GREEN' });
+  });
+
+  it('keeps a live check that was started from a preset when demos are hidden', () => {
+    const summary = summarizeHistory(
+      [
+        session({
+          id: 'live-preset',
+          clock: 10 * 24 + 11,
+          score: 64,
+          band: 'AMBER',
+          source: 'live',
+          presetId: 'rested-athlete',
+        }),
+        session({
+          id: 'scripted',
+          clock: 10 * 24 + 11,
+          score: 10,
+          band: 'RED',
+          source: 'scripted',
+          presetId: 'rested-athlete',
+        }),
+      ],
+      'athlete',
+      now,
+      7,
+      false,
+    );
+
+    expect(summary.sessions.map((s) => s.id)).toEqual(['live-preset']);
+    expect(summary.daily[6]).toBe(64);
+  });
 });

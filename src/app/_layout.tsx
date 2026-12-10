@@ -44,7 +44,15 @@ export default function RootLayout() {
               orientation: 'portrait',
             }}
           />
-          <Stack.Screen name="result/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+          <Stack.Screen
+            name="result/[id]"
+            options={{ animation: 'fade_from_bottom', gestureEnabled: false }}
+            getId={({ params }) => {
+              const id = params?.id;
+              if (Array.isArray(id)) return id[0] != null ? String(id[0]) : undefined;
+              return id != null ? String(id) : undefined;
+            }}
+          />
         </Stack>
         {!splashDone && <SplashOverlay onDone={finishSplash} />}
       </SafeAreaProvider>

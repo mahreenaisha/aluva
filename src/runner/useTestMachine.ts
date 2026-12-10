@@ -33,12 +33,14 @@ export function useTestMachine(plan: TrialPlan, callbacks: MachineCallbacks) {
   useLayoutEffect(() => {
     cbRef.current = callbacks;
   });
+  const frameRef = useRef<{ setActive: (active: boolean) => void }>({ setActive: () => undefined });
   const js = useMemo(
     () => ({
       start: (t0: number) => cbRef.current.onStart(t0),
       phase: (p: PhaseCode) => cbRef.current.onPhase(p),
       response: (rt: number, kind: TrialRecord['kind']) => cbRef.current.onResponse(rt, kind),
       finish: (r: MachineResult) => cbRef.current.onFinish(r),
+      halt: () => frameRef.current.setActive(false),
     }),
     [],
   );
@@ -125,6 +127,7 @@ export function useTestMachine(plan: TrialPlan, callbacks: MachineCallbacks) {
           },
           refreshHz: hz,
         });
+        scheduleOnRN(js.halt);
         return;
       }
 
@@ -163,6 +166,9 @@ export function useTestMachine(plan: TrialPlan, callbacks: MachineCallbacks) {
   );
 
   const frame = useFrameCallback(step, false);
+  useLayoutEffect(() => {
+    frameRef.current = frame;
+  });
 
   const gesture = useManualGesture({
     onTouchesDown: () => {

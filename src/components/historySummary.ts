@@ -38,7 +38,7 @@ export function summarizeHistory(
     if (s.mode !== mode) return false;
     const age = today - dayIndex(s.clock);
     if (age < 0 || age >= days) return false;
-    if (!includeDemos && (s.source === 'scripted' || s.presetId != null)) return false;
+    if (!includeDemos && s.source === 'scripted') return false;
     return true;
   });
 

@@ -9,7 +9,8 @@ export function bandFor(score: number): Band {
 
 export interface FusionInput {
   mode: Mode;
-  scheduleScore: number;
+  /** Null when no sleep has been logged. That channel is left out of the score. */
+  scheduleScore: number | null;
   pvt: PvtResult;
   ocular: OcularResult | null;
   identityStatus?: IdentityStatus;
@@ -28,19 +29,32 @@ export function fuseReadiness({
   const identityMismatch = mode === 'duty' && identityStatus === 'mismatch';
   const cameraTrusted = ocular != null && wCam >= F.camConfidenceMin && !livenessFailed && !identityMismatch;
 
+  const scheduleKnown = scheduleScore != null;
   const baseWeights = cameraTrusted
     ? { ...F.withCamera }
     : { schedule: F.withoutCamera.schedule, pvt: F.withoutCamera.pvt, ocular: 0 };
   // A handful of taps is a noisy estimate. Shrink its weight and give the rest to schedule.
   const informative = pvt.validTrials + pvt.lapses;
   const pvtAdequacy = Math.min(1, informative / PARAMS.pvt.minValidTrials);
-  const weights = {
+  let weights = {
     schedule: baseWeights.schedule + baseWeights.pvt * (1 - pvtAdequacy),
     pvt: baseWeights.pvt * pvtAdequacy,
     ocular: baseWeights.ocular,
   };
+  if (!scheduleKnown) {
+    const scheduleShare = weights.schedule;
+    const rest = weights.pvt + weights.ocular;
+    weights =
+      rest <= 0
+        ? { schedule: 0, pvt: 1, ocular: 0 }
+        : {
+            schedule: 0,
+            pvt: weights.pvt + scheduleShare * (weights.pvt / rest),
+            ocular: weights.ocular + scheduleShare * (weights.ocular / rest),
+          };
+  }
   let score = clampScore(
-    weights.schedule * scheduleScore +
+    weights.schedule * (scheduleScore ?? 0) +
       weights.pvt * pvt.score +
       weights.ocular * (cameraTrusted ? ocular!.score : 0),
   );
@@ -72,7 +86,7 @@ export function fuseReadiness({
     const channels =
       (acute.includes('microsleep') || acute.includes('perclos') ? 1 : 0) +
       (acute.includes('lapses') ? 1 : 0) +
-      (scheduleScore < F.bands.amber ? 1 : 0);
+      (scheduleKnown && scheduleScore < F.bands.amber ? 1 : 0);
     overrides.push(...acute);
     if (severe || channels >= 2) {
       band = 'RED';
@@ -103,7 +117,7 @@ export function fuseReadiness({
     score: Math.round(score),
     band,
     subScores: {
-      schedule: Math.round(scheduleScore),
+      schedule: scheduleKnown ? Math.round(scheduleScore) : null,
       pvt: Math.round(pvt.score),
       ocular: ocular ? Math.round(ocular.score) : null,
     },

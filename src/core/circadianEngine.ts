@@ -291,7 +291,25 @@ export function scheduleCurve(trace: Trace, now: LocalHours, opts: CurveOptions 
   return points;
 }
 
+function hasLoggedSleep(schedule: Schedule): boolean {
+  return schedule.sleeps.some((sleep) => sleep.end > sleep.start);
+}
+
 export function assessSchedule(schedule: Schedule, now: LocalHours, mode: Mode = 'duty'): ScheduleAssessment {
+  // Planned bedtime is a forecast, not history. With no logged sleep the 16 h
+  // prior would invent a drained battery and a score around 34.
+  if (!hasLoggedSleep(schedule)) {
+    return {
+      now,
+      reservoir: 0,
+      circadian: 0,
+      inertia: 0,
+      debt: 0,
+      score: null,
+      curve: [],
+      effectiveSleep72h: 0,
+    };
+  }
   const trace = buildTrace(schedule, now, PARAMS.simulation.forecastH, mode);
   const c = trace.componentsAt(now);
   return {

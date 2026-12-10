@@ -43,7 +43,7 @@ export interface SessionDevice {
 
 export interface SessionDetail extends SessionSummary {
   schedule: Schedule;
-  scheduleScore: number;
+  scheduleScore: number | null;
   reservoir: number;
   peakWindow: PeakWindow | null;
   riskWindow: RiskWindow | null;
@@ -69,6 +69,10 @@ export function newSessionId(): string {
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 }
 
+export function reloadSessions(): void {
+  useSessions.setState({ index: readJson<SessionSummary[]>(INDEX_KEY, []) });
+}
+
 export function saveSession(detail: SessionDetail): void {
   writeJson(detailKey(detail.id), detail);
   const summary: SessionSummary = {
@@ -83,7 +87,9 @@ export function saveSession(detail: SessionDetail): void {
     cameraTrusted: detail.cameraTrusted,
     deep: detail.deep,
   };
-  const index = [summary, ...useSessions.getState().index];
+  // Disk is the source of truth, so a stale in-memory index cannot drop earlier checks.
+  const stored = readJson<SessionSummary[]>(INDEX_KEY, []).filter((s) => s.id !== detail.id);
+  const index = [summary, ...stored];
   for (const dropped of index.splice(MAX_SESSIONS)) storage.remove(detailKey(dropped.id));
   writeJson(INDEX_KEY, index);
   useSessions.setState({ index });
@@ -94,7 +100,10 @@ export function loadSession(id: string): SessionDetail | null {
 }
 
 export function clearSessions(): void {
-  for (const s of useSessions.getState().index) storage.remove(detailKey(s.id));
+  const ids = new Set(
+    [...readJson<SessionSummary[]>(INDEX_KEY, []), ...useSessions.getState().index].map((s) => s.id),
+  );
+  for (const id of ids) storage.remove(detailKey(id));
   storage.remove(INDEX_KEY);
   useSessions.setState({ index: [] });
 }

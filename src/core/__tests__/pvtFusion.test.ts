@@ -321,4 +321,17 @@ describe('fusion', () => {
     const f = fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(100), ocular: null });
     expect(f.band).toBe('GREEN');
   });
+
+  it('does not pin the score when no sleep is logged', () => {
+    const slow = fuseReadiness({ mode: 'athlete', scheduleScore: null, pvt: pvt(40), ocular: null });
+    const fast = fuseReadiness({ mode: 'athlete', scheduleScore: null, pvt: pvt(90), ocular: null });
+    const pinned = fuseReadiness({ mode: 'athlete', scheduleScore: 34, pvt: pvt(90), ocular: null });
+    expect(slow.subScores.schedule).toBeNull();
+    expect(slow.weights.schedule).toBe(0);
+    expect(fast.weights.schedule).toBe(0);
+    expect(slow.score).toBe(40);
+    expect(fast.score).toBe(90);
+    expect(fast.score).not.toBe(slow.score);
+    expect(fast.score).not.toBe(pinned.score);
+  });
 });

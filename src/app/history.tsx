@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { HistoryChart } from '@/components/HistoryChart';
@@ -7,7 +7,7 @@ import { summarizeHistory } from '@/components/historySummary';
 import { Stat, StatRow } from '@/components/Stat';
 import { useApp } from '@/state/appStore';
 import { useRealNow } from '@/state/context';
-import { useSessions, type SessionSummary } from '@/storage/sessionStore';
+import { reloadSessions, useSessions, type SessionSummary } from '@/storage/sessionStore';
 import {
   Divider,
   Header,
@@ -62,6 +62,11 @@ export default function History() {
   const demoMode = useApp((s) => s.demoMode);
   const index = useSessions((s) => s.index);
   const [range, setRange] = useState<'7' | '30'>('7');
+  useFocusEffect(
+    useCallback(() => {
+      reloadSessions();
+    }, []),
+  );
 
   const summary = useMemo(
     () => summarizeHistory(index, mode, now, Number(range), demoMode),

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { dayIndex, formatClock, toLocalHours } from '@/core/clock';
 import { buildPresets, type DemoPreset } from '@/core/demoPresets';
+import { newRunEntry } from '@/runner/openResult';
 import { useApp } from '@/state/appStore';
 import { BandBadge, Button, Divider, Sheet, Text, space } from '@/ui';
 import { modeLabel } from '@/ui/format';
@@ -20,7 +21,10 @@ export function PresetSheet({ visible, onClose }: { visible: boolean; onClose: (
     activatePreset(p.id, p.mode);
     onClose();
     if (scripted) {
-      router.push({ pathname: '/check/run', params: { scripted: '1', deep: deepCheck ? '1' : '0' } });
+      router.push({
+        pathname: '/check/run',
+        params: { scripted: '1', deep: deepCheck ? '1' : '0', entry: newRunEntry() },
+      });
     } else router.push('/check/precheck');
   };
 

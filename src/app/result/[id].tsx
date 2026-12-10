@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { splitGlossary, type TermId } from '@/components/glossary';
@@ -10,7 +10,7 @@ import { prescriptionFor, verdictLabel } from '@/core/prescriptions';
 import { lapseThreshold } from '@/core/pvtAnalyzer';
 import type { Band, FusionResult } from '@/core/types';
 import { useRealNow } from '@/state/context';
-import { loadSession, type SessionDetail } from '@/storage/sessionStore';
+import { loadSession, reloadSessions, type SessionDetail } from '@/storage/sessionStore';
 import {
   BandBadge,
   Button,
@@ -139,6 +139,15 @@ function ExplainedNote({
 
 function confidenceNote(s: SessionDetail): string {
   const o = s.ocular;
+  if (s.fusion.subScores.schedule == null) {
+    if (!o || !s.fusion.cameraTrusted) {
+      return weightNote(s, 'No sleep logged. Weighted 100% reaction time.');
+    }
+    return weightNote(
+      s,
+      `No sleep logged. Camera confidence ${formatPct(o.wCam)}. Weighted reaction time and eyes.`,
+    );
+  }
   if (!o) return weightNote(s, 'Camera not used. Weighted 45% schedule, 55% reaction time.');
   if (!s.fusion.cameraTrusted) {
     const why = s.fusion.overrides.includes('identity')
@@ -154,12 +163,22 @@ function confidenceNote(s: SessionDetail): string {
   );
 }
 
+function sessionId(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default function Result() {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const realNow = useRealNow();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const session = useMemo(() => (id ? loadSession(id) : null), [id]);
+  const id = sessionId(useLocalSearchParams<{ id?: string | string[] }>().id);
+  const [session, setSession] = useState<SessionDetail | null>(() => (id ? loadSession(id) : null));
+  useFocusEffect(
+    useCallback(() => {
+      reloadSessions();
+      setSession(id ? loadSession(id) : null);
+    }, [id]),
+  );
   const outlook = useMemo(
     () => (session ? scheduleOutlook(session.mode, session.schedule, session.clock) : null),
     [session],
@@ -261,15 +280,19 @@ export default function Result() {
           <Row
             label="Schedule"
             detail={
-              <Detail>
-                <Term id="sleepPressure">Sleep pressure</Term>
-                <Quiet>, </Quiet>
-                <Term id="bodyClock">body clock</Term>
-                <Quiet>, </Quiet>
-                <Term id="sleepDebt">sleep debt</Term>
-              </Detail>
+              f.subScores.schedule == null ? (
+                'No sleep logged'
+              ) : (
+                <Detail>
+                  <Term id="sleepPressure">Sleep pressure</Term>
+                  <Quiet>, </Quiet>
+                  <Term id="bodyClock">body clock</Term>
+                  <Quiet>, </Quiet>
+                  <Term id="sleepDebt">sleep debt</Term>
+                </Detail>
+              )
             }
-            value={String(Math.round(f.subScores.schedule))}
+            value={f.subScores.schedule == null ? '—' : String(f.subScores.schedule)}
           />
           <Divider />
           <Row
@@ -310,7 +333,13 @@ export default function Result() {
         </Section>
 
         <Section title="Next 24 hours">
-          <OutlookSummary mode={session.mode} outlook={outlook} now={session.clock} band={f.band} />
+          {outlook.assessment.score == null ? (
+            <Text variant="body" tone="secondary">
+              Log sleep to see a schedule score.
+            </Text>
+          ) : (
+            <OutlookSummary mode={session.mode} outlook={outlook} now={session.clock} band={f.band} />
+          )}
         </Section>
 
         <Section>

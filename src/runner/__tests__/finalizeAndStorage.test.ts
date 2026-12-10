@@ -19,6 +19,7 @@ import {
   MAX_SESSIONS,
   clearSessions,
   loadSession,
+  reloadSessions,
   saveSession,
   useSessions,
   type SessionDetail,
@@ -135,6 +136,44 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     clearSessions();
     expect(useSessions.getState().index).toHaveLength(0);
     expect(loadSession(`extra-${MAX_SESSIONS + 4}`)).toBeNull();
+  });
+
+  it('reloads three saved checks from storage, newest first', () => {
+    const preset = buildPresets(TODAY)[0]!;
+    const plan = createTrialPlan(preset.script.seed);
+    const { run, samples } = generateScriptedRun(plan, preset.script);
+    const baseId = finalizeSession({
+      ctx: { mode: preset.mode, now: preset.now, schedule: preset.schedule, preset },
+      timeline: STANDARD_TIMELINE,
+      run,
+      samples,
+      expectedFps: 30,
+      baseline: getBaseline('A'),
+      device: {
+        model: deviceKey,
+        tier: 'A',
+        delegate: 'gpu',
+        refreshHz: 120,
+        effectiveFps: 30,
+        downgraded: false,
+      },
+      source: 'scripted',
+      deep: true,
+    });
+    const template = loadSession(baseId)!;
+    clearSessions();
+
+    saveSession({ ...template, id: 'check-1', createdAt: 1000, score: 11 });
+    saveSession({ ...template, id: 'check-2', createdAt: 2000, score: 22 });
+    saveSession({ ...template, id: 'check-3', createdAt: 3000, score: 33 });
+    useSessions.setState({ index: [] });
+    reloadSessions();
+
+    expect(useSessions.getState().index.map((s) => s.id)).toEqual(['check-3', 'check-2', 'check-1']);
+    expect(useSessions.getState().index.map((s) => s.score)).toEqual([33, 22, 11]);
+    expect(loadSession('check-1')?.score).toBe(11);
+    expect(loadSession('check-2')?.score).toBe(22);
+    expect(loadSession('check-3')?.score).toBe(33);
   });
 
   it('records baseline only for live sessions with enough valid trials, and caps duty without camera', () => {

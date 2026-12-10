@@ -139,6 +139,25 @@ describe('schedule readiness', () => {
     expect(s3).toBeLessThan(s1);
   });
 
+  it('does not invent a score when no sleep is logged', () => {
+    const empty: Schedule = { sleeps: [], trainings: [], duties: [] };
+    const evening = assessSchedule(empty, at(0, 23.5), 'athlete');
+    expect(evening.score).toBeNull();
+    expect(evening.curve).toEqual([]);
+    expect(evening.debt).toBe(0);
+    expect(evening.effectiveSleep72h).toBe(0);
+
+    const planned: Schedule = { sleeps: [], trainings: [], duties: [], plannedBedtime: at(0, 23) };
+    expect(assessSchedule(planned, at(0, 18), 'duty').score).toBeNull();
+  });
+
+  it('still scores after one logged night', () => {
+    const one: Schedule = { sleeps: [night(-1)], trainings: [], duties: [] };
+    const scored = assessSchedule(one, at(0, 10), 'athlete');
+    expect(scored.score).not.toBeNull();
+    expect(scored.curve.length).toBeGreaterThan(0);
+  });
+
   it('produces a 24 h curve with sleep marked', () => {
     const a = assessSchedule(rested, at(0, 10));
     expect(a.curve.length).toBe(97);

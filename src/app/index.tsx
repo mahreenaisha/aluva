@@ -1,5 +1,5 @@
-import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { outlookHeadline, OutlookSummary } from '@/components/OutlookSummary';
@@ -11,7 +11,7 @@ import { sleepHours } from '@/core/scheduleDraft';
 import type { LocalHours, Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { useCheckContext, useOutlook } from '@/state/context';
-import { useSessions } from '@/storage/sessionStore';
+import { reloadSessions, useSessions } from '@/storage/sessionStore';
 import {
   BandBadge,
   Button,
@@ -31,9 +31,8 @@ function uncheckedCopy(
   mode: Mode,
   outlook: Outlook,
   now: LocalHours,
-  hasSleep: boolean,
 ): { title: string; body: string } {
-  if (!hasSleep) {
+  if (outlook.assessment.score == null) {
     return mode === 'athlete'
       ? {
           title: 'Ready when you are.',
@@ -79,6 +78,11 @@ export default function Home() {
   const outlook = useOutlook(ctx);
   const sessions = useSessions((s) => s.index);
   const [guideOpen, setGuideOpen] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      reloadSessions();
+    }, []),
+  );
 
   const today = useMemo(() => {
     const day = dayIndex(ctx.now);
@@ -109,8 +113,7 @@ export default function Home() {
 
   if (!onboarded) return <Redirect href="/onboarding" />;
 
-  const hasSleep = ctx.schedule.sleeps.length > 0;
-  const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now, hasSleep);
+  const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={[styles.wordmark, { color: t.accent }]}>
@@ -200,7 +203,11 @@ export default function Home() {
           <Text variant="overline" tone="secondary" accessibilityRole="header">
             Next 24 hours
           </Text>
-          {hasSleep ? (
+          {outlook.assessment.score == null ? (
+            <Text variant="caption" tone="secondary">
+              Add recent sleep in Schedule to forecast your next 24 hours.
+            </Text>
+          ) : (
             <OutlookSummary
               mode={ctx.mode}
               outlook={outlook}
@@ -209,10 +216,6 @@ export default function Home() {
               height={112}
               showHeadline={Boolean(today)}
             />
-          ) : (
-            <Text variant="caption" tone="secondary">
-              Add recent sleep in Schedule to forecast your next 24 hours.
-            </Text>
           )}
         </View>
 

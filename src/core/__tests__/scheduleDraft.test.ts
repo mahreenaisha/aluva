@@ -147,6 +147,8 @@ describe('schedule drafts', () => {
     ).toBe(false);
 
     const out = scheduleOutlook('athlete', draftToSchedule(empty, at(14)), at(14));
-    expect(out.assessment.curve.length).toBeGreaterThan(0);
+    expect(out.assessment.score).toBeNull();
+    expect(out.assessment.curve).toEqual([]);
+    expect(out.peakWindow).toBeNull();
   });
 });

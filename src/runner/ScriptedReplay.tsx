@@ -10,6 +10,7 @@ import type { CheckContext } from '@/state/context';
 import { Button, Header, Screen, Section, Sparkline, Text, radius, space, useTheme } from '@/ui';
 
 import { finalizeSession } from './finalize';
+import { openResult } from './openResult';
 
 const REPLAY_MS = 7000;
 const TRACE_POINTS = 120;
@@ -74,7 +75,7 @@ export function ScriptedReplay({ ctx, deep = false }: { ctx: CheckContext; deep?
       source: 'scripted',
       deep,
     });
-    router.replace(`/result/${id}`);
+    openResult(id);
   };
 
   useEffect(() => {

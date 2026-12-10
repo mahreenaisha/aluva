@@ -14,7 +14,7 @@
   <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="iOS 16+" src="https://img.shields.io/badge/iOS-16%2B-000000?style=flat-square&logo=apple&logoColor=white">
   <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo_SDK-58-000020?style=flat-square&logo=expo&logoColor=white">
-  <img alt="103 tests passing" src="https://img.shields.io/badge/tests-103_passing-2ea043?style=flat-square">
+  <img alt="99 tests passing" src="https://img.shields.io/badge/tests-99_passing-2ea043?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
@@ -174,12 +174,12 @@ The scoring engine is deliberately isolated from React Native:
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| Screens | `src/app` | Expo Router routes: home, schedule, check, result, history, settings |
+| Screens | `src/app` | Expo Router routes: Home/Schedule/History tabs plus check, result, settings |
 | Test runner | `src/runner` | Reanimated worklet state machine, framing overlay, finalisation |
 | Vision | `src/vision` | Camera session, MediaPipe bridge, tier benchmark, telemetry accumulation |
 | Core | `src/core` | Pure TypeScript: circadian/load model, PVT and ocular analysers, fusion, validation |
 | Storage | `src/storage` | MMKV stores for session index, session details, baseline, face profile |
-| State | `src/state` | Zustand store with persisted schema v3 and clock hooks |
+| State | `src/state` | Zustand store with persisted schema v4 and clock hooks |
 | UI | `src/ui`, `src/components` | Design system, charts, sheets, splash overlay |
 | Native | `modules/face-landmarker` | Nitro hybrid object wrapping MediaPipe in Kotlin and Swift |
 
@@ -247,11 +247,13 @@ Output: `android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Demo data
 
-To populate every screen with realistic sample data without changing your own records:
+Demo data fills both modes with six days of realistic schedules and checks without touching your own records:
 
 1. Open **Settings → Demo** and toggle **Demo data** on.
-2. Switch between **Athlete** and **Duty** on **Home**, **Schedule**, or **History** to inspect populated 72-hour schedules, today's readiness dials, 24-hour curves, 6-day check trends, and result breakdowns.
-3. Toggle **Demo data** off to clear the sample entries and restore your own schedules and checks.
+2. Switch between **Athlete** and **Duty** on **Home** (or in **Settings**) and inspect the 72-hour schedules, today's readiness dial, 24-hour curves, six-day check trends, and result breakdowns.
+3. Toggle **Demo data** off to restore your exact previous drafts and check history.
+
+Enabling the toggle snapshots your drafts and exports the full session log to a `demo.backup` MMKV key before replacing them; disabling it restores both. Nothing is deleted permanently.
 
 ---
 
@@ -266,19 +268,13 @@ To populate every screen with realistic sample data without changing your own re
 
 **Artifact size.** The universal release APK contains `arm64-v8a` and `armeabi-v7a` native libraries (~99 MB). The production profile builds an AAB, so Play delivers a per-ABI split (~66 MB on a 64-bit phone). Local `assembleRelease` uses the debug signing config; distribution builds go through EAS and Play App Signing.
 
-**Website.** [`website/`](website) is a static page deployed by [`.github/workflows/pages.yml`](https://github.com/mahreenaisha/aluva/blob/main/.github/workflows/pages.yml) on every push to `main` that touches it. Pages must be enabled once with **Settings → Pages → Source: GitHub Actions**. The download buttons point at the newest GitHub Release asset named `aluva.apk`, so publishing a release updates the download without touching the page.
+### Website
 
-Current public build: **[v0.1.0](https://github.com/mahreenaisha/aluva/releases/tag/v0.1.0)** · <https://mahreenaisha.github.io/aluva/>
+[`website/`](website) is a static landing page deployed to GitHub Pages by [`.github/workflows/pages.yml`](https://github.com/mahreenaisha/aluva/blob/main/.github/workflows/pages.yml). Every push to `main` that changes `website/**` redeploys it, and the workflow can also be dispatched manually from the Actions tab. The download buttons point at the newest GitHub Release asset named `aluva.apk`, so publishing a release updates the download without touching the page.
 
----
+Pages must be enabled once with **Settings → Pages → Build and deployment → Source: GitHub Actions**. That step needs repository admin access; the workflow's `GITHUB_TOKEN` cannot create the Pages site itself.
 
-## Website
-
-The landing page in `website/` is deployed to GitHub Pages with `.github/workflows/pages.yml`. Every push to `main` that changes `website/` redeploys it; you can also start a deploy from the Actions tab (`workflow_dispatch`). The site lives at <https://mahreenaisha.github.io/aluva/>.
-
-Pages must be enabled once for the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Enabling it requires repository admin access; the workflow's `GITHUB_TOKEN` cannot create the Pages site on its own.
-
-The download buttons point at the newest GitHub Release asset named `aluva.apk`, so publishing a release updates the download without changing the page.
+Live at <https://mahreenaisha.github.io/aluva/> · current build **[v0.1.0](https://github.com/mahreenaisha/aluva/releases/tag/v0.1.0)**.
 
 ---
 
@@ -298,7 +294,7 @@ aluva/
 │   │   ├── check/precheck.tsx      Instructions, 60 s / 3 min toggle, camera toggle
 │   │   ├── check/run.tsx           Face framing, then 60 s or 3 min test runner
 │   │   ├── result/[id].tsx         Verdict, notes, sub-score breakdown, telemetry, 3-min retest
-│   │   └── settings.tsx            Mode, default length, camera/HUD, tier, baseline, face ID, demo data, data
+│   │   └── settings.tsx            Mode, default length, camera/HUD, tier, baseline, face ID, demo data, delete all data
 │   │
 │   ├── core/                     Pure TypeScript scoring engine (no React Native imports)
 │   │   ├── params.ts               Every tunable constant, in one place
@@ -309,12 +305,17 @@ aluva/
 │   │   ├── faceSignature.ts        Geometric facial signature comparison (anti-spoof)
 │   │   ├── readinessFusion.ts      Combines sub-scores, overrides, empty-schedule re-weighting, duty cap
 │   │   ├── scheduleDraft.ts        Draft model, entry validation, 24 h / 2-edit lock rules
+│   │   ├── evaluate.ts             Runs one session through schedule, PVT, ocular, and fusion
+│   │   ├── prescriptions.ts        Verdict copy and training/duty prescriptions
+│   │   ├── pvtSchedule.ts          Stimulus plan generation and test timelines
+│   │   ├── scriptedRun.ts          Seeded synthetic runs used by the demo seed and tests
 │   │   ├── demoSeed.ts             Reversible Athlete & Duty sample schedules and checks
 │   │   └── __tests__/              Unit tests + Monte Carlo reliability simulation
 │   │
 │   ├── runner/                   Test execution & persistence glue
 │   │   ├── useTestMachine.ts       UI-thread worklet state machine (stimulus timing, taps)
 │   │   ├── useOcularSession.ts     Camera samples, device-tier benchmark, dynamic downgrade
+│   │   ├── useTestEnvironment.ts   Device, refresh rate, and environment sampling
 │   │   ├── FramingOverlay.tsx      Face oval positioning overlay & lighting guidance
 │   │   ├── Hud.tsx                 Optional live telemetry strip (EAR, confidence, last RT)
 │   │   ├── StimulusLayer.tsx       PVT dot and Go/No-Go corner targets
@@ -325,7 +326,7 @@ aluva/
 │   ├── vision/                   Camera, MediaPipe bridge, and device tier classification
 │   ├── storage/                  MMKV stores (sessions index/details, device baseline, face profile)
 │   ├── state/                    Zustand app store (persisted v4 schema), demo snapshot, context hooks
-│   ├── components/               AppTabBar, HistoryChart, OutlookSummary, ReadinessGuide, SplashOverlay
+│   ├── components/               AppTabBar, HistoryChart, OutlookSummary, ReadinessGuide, SplashOverlay, shared Stat/Term
 │   └── ui/                       Design system: light/dark circadian palette, Text, Button, charts, sheets
 │
 ├── modules/face-landmarker/      Native MediaPipe plugin for VisionCamera
@@ -378,11 +379,12 @@ If inference slows mid-test (thermal throttling), the session steps down instead
 npm run check   # typecheck + lint + Vitest
 ```
 
-**103 tests across 28 files**, covering:
+**99 tests across 28 files**, covering:
 
 - the circadian/load model, PVT and ocular analysers, fusion guardrails, and schedule validation;
 - device-tier classification and step-down behavior;
 - finalisation and MMKV persistence paths;
+- demo-data seeding, snapshot, and restore;
 - a Monte Carlo simulation that checks verdict stability across noisy runs.
 
 Tests pin the constants in `src/core/params.ts`. Change a threshold and the suite tells you what behavior moved.

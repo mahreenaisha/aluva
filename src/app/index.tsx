@@ -86,7 +86,9 @@ export default function Home() {
     }
     const avg = nights ? draft.sleeps.reduce((a, s) => a + sleepHours(s), 0) / nights : 0;
     const parts = [
-      nights === 0 ? 'No sleep logged' : `${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`,
+      nights === 0
+        ? 'No sleep logged'
+        : `${nights} sleep${nights === 1 ? '' : 's'}, avg ${formatDuration(avg)}`,
     ];
     if (ctx.mode === 'athlete') parts.push(`${draft.trainings.length} training`);
     else parts.push(`${draft.duties.length} duty leg${draft.duties.length === 1 ? '' : 's'}`);
@@ -98,7 +100,7 @@ export default function Home() {
   const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
   const header = (
     <View style={styles.header}>
-      <Text variant="heading" style={styles.wordmark}>
+      <Text variant="heading" style={[styles.wordmark, { color: t.accent }]}>
         Aluva
       </Text>
       <View style={styles.headerIcons}>

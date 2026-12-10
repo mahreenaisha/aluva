@@ -142,7 +142,8 @@ export interface OcularResult {
 
 // ---- Fusion -----------------------------------------------------------------
 
-export type OverrideReason = 'microsleep' | 'perclos' | 'lapses' | 'liveness';
+export type OverrideReason = 'microsleep' | 'perclos' | 'lapses' | 'liveness' | 'identity';
+export type IdentityStatus = 'enrolled' | 'matched' | 'mismatch' | 'not_checked';
 
 export interface FusionResult {
   score: number;
@@ -153,4 +154,5 @@ export interface FusionResult {
   overrides: OverrideReason[];
   dutyCapped: boolean;
   dutyCapReason?: 'camera' | 'liveness';
+  identityStatus?: IdentityStatus;
 }

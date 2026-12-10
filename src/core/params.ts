@@ -110,4 +110,8 @@ export const PARAMS = {
     /** Deep retest: 3-minute PVT-B. */
     deepTotalMs: 180000,
   },
+  identity: {
+    minSamples: 10,
+    maxDistance: 0.14,
+  },
 } as const;

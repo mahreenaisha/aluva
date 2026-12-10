@@ -6,6 +6,7 @@ import { Alert, StyleSheet, Switch, View } from 'react-native';
 import type { Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { deviceKey, getBaseline, resetBaseline } from '@/storage/baselineStore';
+import { getIdentityProfile, resetIdentityProfile } from '@/storage/identityStore';
 import { clearSessions } from '@/storage/sessionStore';
 import { storage } from '@/storage/mmkv';
 import { Divider, Header, Row, Screen, Section, Segmented, Text, space, useTheme } from '@/ui';
@@ -47,6 +48,7 @@ export default function Settings() {
   const [, rerender] = useState(0);
   const tier = s.benchmark?.tier ?? 'A';
   const baseline = getBaseline(tier);
+  const identity = getIdentityProfile();
 
   const confirm = (title: string, message: string, action: string, run: () => void) =>
     Alert.alert(title, message, [
@@ -125,6 +127,27 @@ export default function Settings() {
             })
           }
         />
+        <Divider />
+        <Row
+          label="Face profile"
+          detail={
+            identity
+              ? `Enrolled on-device from ${identity.samples} frames (no photos stored)`
+              : 'Enrolled automatically during your first live camera check'
+          }
+          value={identity ? 'Enrolled' : '–'}
+        />
+        {identity && (
+          <Row
+            label="Reset face profile"
+            onPress={() =>
+              confirm('Reset face profile?', 'Your next live camera check will re-enroll your facial geometry.', 'Reset', () => {
+                resetIdentityProfile();
+                rerender((n) => n + 1);
+              })
+            }
+          />
+        )}
         <Divider />
       </Section>
 

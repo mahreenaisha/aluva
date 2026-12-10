@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { FaceSignature } from '@/core/faceSignature';
 import { SampleBuffer } from '@/core/telemetryAccumulator';
 import { useApp } from '@/state/appStore';
 import {
@@ -42,6 +43,7 @@ export function useOcularSession(wanted: boolean, totalMs: number) {
   const t0 = useRef<number | null>(null);
   const benchSamples = useRef<number[]>([]);
   const runInference = useRef<number[]>([]);
+  const faceSigs = useRef<FaceSignature[]>([]);
   const recent = useRef<number[]>([]);
   const validRing = useRef<boolean[]>([]);
   const ear = useRef<number[]>([]);
@@ -79,6 +81,7 @@ export function useOcularSession(wanted: boolean, totalMs: number) {
       if (tMs < 0 || tMs > totalMs) return;
       buffer.current.push({ ...s, tMs });
       runInference.current.push(s.inferenceMs);
+      if (s.faceSig && faceSigs.current.length < 45) faceSigs.current.push(s.faceSig);
       if (!downgraded.current && shouldDowngrade(recent.current, activeTier.current)) {
         downgraded.current = true;
         activeTier.current = stepDown(activeTier.current);
@@ -118,6 +121,7 @@ export function useOcularSession(wanted: boolean, totalMs: number) {
       buffer.current ??= new SampleBuffer(Math.ceil((totalMs / 1000) * 32));
       buffer.current.clear();
       runInference.current = [];
+      faceSigs.current = [];
       t0.current = testT0;
     },
     [cameraOn, telemetry.available, totalMs],
@@ -146,6 +150,7 @@ export function useOcularSession(wanted: boolean, totalMs: number) {
       tier: samples ? activeTier.current : ('D' as Tier),
       downgraded: downgraded.current,
       delegate: samples ? telemetry.delegate : null,
+      faceSigs: samples ? faceSigs.current.slice() : [],
     };
   }, [benchmark, cameraOn, setBenchmark, telemetry.available, telemetry.delegate]);
 

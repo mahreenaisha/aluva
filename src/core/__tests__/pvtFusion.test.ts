@@ -210,6 +210,30 @@ describe('fusion', () => {
     expect(f.band).toBe('GREEN');
   });
 
+  it('forces RED in duty mode when face identity mismatches, while keeping athlete mode unpenalized', () => {
+    const duty = fuseReadiness({
+      mode: 'duty',
+      scheduleScore: 95,
+      pvt: pvt(100),
+      ocular: ocular(),
+      identityStatus: 'mismatch',
+    });
+    expect(duty.cameraTrusted).toBe(false);
+    expect(duty.band).toBe('RED');
+    expect(duty.overrides).toContain('identity');
+    expect(duty.score).toBeLessThanOrEqual(49);
+
+    const athlete = fuseReadiness({
+      mode: 'athlete',
+      scheduleScore: 95,
+      pvt: pvt(100),
+      ocular: ocular(),
+      identityStatus: 'mismatch',
+    });
+    expect(athlete.cameraTrusted).toBe(true);
+    expect(athlete.band).toBe('GREEN');
+  });
+
   it('athlete mode is never capped for missing camera', () => {
     const f = fuseReadiness({ mode: 'athlete', scheduleScore: 95, pvt: pvt(100), ocular: null });
     expect(f.band).toBe('GREEN');

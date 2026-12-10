@@ -7,6 +7,7 @@ import { fuseReadiness } from './readinessFusion';
 import { analyzeOcular, type SampleBuffer } from './telemetryAccumulator';
 import type {
   FusionResult,
+  IdentityStatus,
   LocalHours,
   Mode,
   OcularResult,
@@ -42,6 +43,7 @@ export interface EvaluateInput {
   samples: SampleBuffer | null;
   expectedFps: number;
   baselineMs: number;
+  identityStatus?: IdentityStatus;
 }
 
 export interface Evaluation extends Outlook {
@@ -68,6 +70,7 @@ export function evaluateSession(input: EvaluateInput): Evaluation {
     scheduleScore: outlook.assessment.score,
     pvt,
     ocular,
+    identityStatus: input.identityStatus,
   });
   return {
     ...outlook,

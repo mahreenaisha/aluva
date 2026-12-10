@@ -42,6 +42,9 @@ function notesFor(f: FusionResult, s: SessionDetail): string[] {
   if (f.overrides.includes('liveness')) {
     notes.push('Liveness check failed (no natural blinks or eyes did not follow targets). Hard override to Red.');
   }
+  if (f.overrides.includes('identity')) {
+    notes.push('Face geometry did not match the enrolled user. Hard override to Red.');
+  }
   if (f.dutyCapped) {
     notes.push(
       f.dutyCapReason === 'liveness'
@@ -52,11 +55,22 @@ function notesFor(f: FusionResult, s: SessionDetail): string[] {
   return notes;
 }
 
+function identityLabel(status: FusionResult['identityStatus']): string {
+  if (status === 'enrolled') return 'Enrolled';
+  if (status === 'matched') return 'Matched';
+  if (status === 'mismatch') return 'Mismatch';
+  return 'Not checked';
+}
+
 function confidenceNote(s: SessionDetail): string {
   const o = s.ocular;
   if (!o) return 'Camera not used. Weighted 45% schedule, 55% reaction time.';
   if (!s.fusion.cameraTrusted) {
-    const why = o.liveness === 'failed' ? 'liveness check failed' : `camera confidence ${formatPct(o.wCam)}`;
+    const why = s.fusion.overrides.includes('identity')
+      ? 'face profile did not match'
+      : o.liveness === 'failed'
+        ? 'liveness check failed'
+        : `camera confidence ${formatPct(o.wCam)}`;
     return `Eye data not used (${why}). Weighted 45% schedule, 55% reaction time.`;
   }
   return `Camera confidence ${formatPct(o.wCam)}. Weighted 35% schedule, 35% reaction, 30% eyes.`;
@@ -217,6 +231,7 @@ export default function Result() {
                   detail={o.livenessReason}
                   value={o.liveness === 'passed' ? 'Passed' : o.liveness === 'failed' ? 'Failed' : 'Not checked'}
                 />
+                <Row label="Identity" value={identityLabel(f.identityStatus)} />
               </>
             )}
             <Divider />

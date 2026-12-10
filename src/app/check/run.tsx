@@ -109,6 +109,7 @@ function LiveRun({ ctx, camera, deep }: { ctx: CheckContext; camera: boolean; de
         },
         source: 'live',
         deep,
+        faceSigs: c.faceSigs,
       });
       router.replace(`/result/${id}`);
     },

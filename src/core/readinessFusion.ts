@@ -1,6 +1,6 @@
 import { PARAMS } from './params';
 import { clampScore } from './stats';
-import type { Band, FusionResult, Mode, OcularResult, OverrideReason, PvtResult } from './types';
+import type { Band, FusionResult, IdentityStatus, Mode, OcularResult, OverrideReason, PvtResult } from './types';
 
 export function bandFor(score: number): Band {
   const { green, amber } = PARAMS.fusion.bands;
@@ -12,13 +12,21 @@ export interface FusionInput {
   scheduleScore: number;
   pvt: PvtResult;
   ocular: OcularResult | null;
+  identityStatus?: IdentityStatus;
 }
 
-export function fuseReadiness({ mode, scheduleScore, pvt, ocular }: FusionInput): FusionResult {
+export function fuseReadiness({
+  mode,
+  scheduleScore,
+  pvt,
+  ocular,
+  identityStatus = 'not_checked',
+}: FusionInput): FusionResult {
   const F = PARAMS.fusion;
   const wCam = ocular?.wCam ?? 0;
   const livenessFailed = ocular?.liveness === 'failed';
-  const cameraTrusted = ocular != null && wCam >= F.camConfidenceMin && !livenessFailed;
+  const identityMismatch = mode === 'duty' && identityStatus === 'mismatch';
+  const cameraTrusted = ocular != null && wCam >= F.camConfidenceMin && !livenessFailed && !identityMismatch;
 
   const weights = cameraTrusted
     ? { ...F.withCamera }
@@ -30,12 +38,13 @@ export function fuseReadiness({ mode, scheduleScore, pvt, ocular }: FusionInput)
   );
   let band = bandFor(score);
 
-  // Hard safety overrides: acute CNS failure (or failed liveness in Duty mode) forces Red.
+  // Hard safety overrides: acute CNS failure (or failed liveness/identity in Duty mode) forces Red.
   const overrides: OverrideReason[] = [];
   if (cameraTrusted && ocular!.microsleeps >= F.hardRed.microsleeps) overrides.push('microsleep');
   if (cameraTrusted && ocular!.perclos >= F.hardRed.perclos) overrides.push('perclos');
   if (pvt.lapses >= F.hardRed.lapses) overrides.push('lapses');
   if (mode === 'duty' && livenessFailed) overrides.push('liveness');
+  if (identityMismatch) overrides.push('identity');
   if (overrides.length > 0) {
     band = 'RED';
     score = Math.min(score, F.bands.amber - 1);
@@ -67,5 +76,6 @@ export function fuseReadiness({ mode, scheduleScore, pvt, ocular }: FusionInput)
     overrides,
     dutyCapped,
     dutyCapReason,
+    identityStatus,
   };
 }

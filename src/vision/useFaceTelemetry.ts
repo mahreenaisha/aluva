@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrameOutput, type CameraFrameOutput } from 'react-native-vision-camera';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { extractFaceSignature, type FaceSignature } from '@/core/faceSignature';
 import { sampleFromRaw } from '@/core/ocularGeometry';
 import type { OcularSample } from '@/core/types';
 
@@ -10,6 +11,7 @@ import { acquireLandmarker, releaseLandmarker } from './faceLandmarker';
 
 export interface FaceSample extends OcularSample {
   inferenceMs: number;
+  faceSig: FaceSignature | null;
 }
 
 export interface FaceTelemetry {
@@ -44,10 +46,10 @@ export function useFaceTelemetry(
   const clockOffset = useRef<number | null>(null);
 
   const deliver = useMemo(
-    () => (sample: OcularSample, inferenceMs: number, frameClock: number) => {
+    () => (sample: OcularSample, inferenceMs: number, frameClock: number, faceSig: FaceSignature | null) => {
       const offset = performance.now() - frameClock;
       if (clockOffset.current == null || offset < clockOffset.current) clockOffset.current = offset;
-      onSampleRef.current({ ...sample, tMs: sample.tMs + clockOffset.current, inferenceMs });
+      onSampleRef.current({ ...sample, tMs: sample.tMs + clockOffset.current, inferenceMs, faceSig });
     },
     [],
   );
@@ -66,7 +68,8 @@ export function useFaceTelemetry(
       frame.dispose();
       const now = performance.now();
       const sample = sampleFromRaw(raw, now - (raw[1] ?? 0));
-      scheduleOnRN(deliver, sample, raw[1] ?? 0, now);
+      const faceSig = sample.valid ? extractFaceSignature(raw) : null;
+      scheduleOnRN(deliver, sample, raw[1] ?? 0, now, faceSig);
     },
   });
 

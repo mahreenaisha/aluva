@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildPresets } from '@/core/demoPresets';
+import type { FaceSignature } from '@/core/faceSignature';
 import { PARAMS } from '@/core/params';
 import { createTrialPlan, STANDARD_TIMELINE } from '@/core/pvtSchedule';
 import { generateScriptedRun } from '@/core/scriptedRun';
@@ -12,6 +13,7 @@ import {
   recordBaselineSession,
   resetBaseline,
 } from '@/storage/baselineStore';
+import { getIdentityProfile, resetIdentityProfile } from '@/storage/identityStore';
 import { readJson, writeJson, zustandStorage } from '@/storage/mmkv';
 import {
   MAX_SESSIONS,
@@ -49,6 +51,7 @@ function resetAllStores() {
   memStore.clear();
   clearSessions();
   resetBaseline();
+  resetIdentityProfile();
   useApp.getState().resetAll();
 }
 
@@ -250,6 +253,64 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     expect(dutySaved.band).toBe('AMBER');
     expect(dutySaved.fusion.dutyCapped).toBe(true);
     expect(dutySaved.fusion.dutyCapReason).toBe('camera');
+  });
+
+  it('auto-enrolls identity on first live camera run and forces RED on duty mismatch', () => {
+    const rested = buildPresets(TODAY)[0]!;
+    const plan = createTrialPlan(rested.script.seed);
+    const { run, samples } = generateScriptedRun(plan, rested.script);
+    const ownerSig: FaceSignature = [0.28, 1.45, 1.25, 0.6, 0.4];
+    const otherSig: FaceSignature = [0.46, 1.9, 1.65, 0.42, 0.58];
+    const repeatSig = (s: FaceSignature) => Array.from({ length: 12 }, () => s);
+
+    const enrolledId = finalizeSession({
+      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      timeline: STANDARD_TIMELINE,
+      run,
+      samples,
+      expectedFps: 30,
+      baseline: getBaseline('A'),
+      device: { model: deviceKey, tier: 'A', delegate: 'gpu', refreshHz: 60, effectiveFps: 30, downgraded: false },
+      source: 'live',
+      deep: false,
+      faceSigs: repeatSig(ownerSig),
+    });
+    expect(loadSession(enrolledId)?.fusion.identityStatus).toBe('enrolled');
+    expect(getIdentityProfile()?.vector).toEqual(ownerSig);
+
+    const matchedId = finalizeSession({
+      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      timeline: STANDARD_TIMELINE,
+      run,
+      samples,
+      expectedFps: 30,
+      baseline: getBaseline('A'),
+      device: { model: deviceKey, tier: 'A', delegate: 'gpu', refreshHz: 60, effectiveFps: 30, downgraded: false },
+      source: 'live',
+      deep: false,
+      faceSigs: repeatSig(ownerSig),
+    });
+    expect(loadSession(matchedId)?.fusion.identityStatus).toBe('matched');
+    expect(loadSession(matchedId)?.band).toBe('GREEN');
+
+    const mismatchId = finalizeSession({
+      ctx: { mode: 'duty', now: rested.now, schedule: rested.schedule, preset: null },
+      timeline: STANDARD_TIMELINE,
+      run,
+      samples,
+      expectedFps: 30,
+      baseline: getBaseline('A'),
+      device: { model: deviceKey, tier: 'A', delegate: 'gpu', refreshHz: 60, effectiveFps: 30, downgraded: false },
+      source: 'live',
+      deep: false,
+      faceSigs: repeatSig(otherSig),
+    });
+    const mismatched = loadSession(mismatchId)!;
+    expect(mismatched.fusion.identityStatus).toBe('mismatch');
+    expect(mismatched.band).toBe('RED');
+    expect(mismatched.fusion.overrides).toContain('identity');
+    // Baseline should stay at 2 sessions (mismatched face must not update owner's baseline).
+    expect(getBaseline('A').sessions).toBe(2);
   });
 
   it('manages onboarding, presets, benchmark, and reset in appStore', () => {

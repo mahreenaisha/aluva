@@ -13,13 +13,15 @@ export const LANDMARK_IDS = [
   468, 473,
   // Nose tip, forehead, chin
   1, 10, 152,
+  // Left and right cheek edges (zygion) for facial width ratio
+  234, 454,
 ] as const;
 
 /**
  * Raw frame payload layout (Float32/number array):
  * [0] face found (0|1), [1] inference ms, [2] image aspect (width / height),
- * [3..54) 17 landmarks as x,y,z normalised to the upright image,
- * [54..70) 4x4 facial transformation matrix (column-major), zeros if absent.
+ * [3..60) 19 landmarks as x,y,z normalised to the upright image,
+ * [60..76) 4x4 facial transformation matrix (column-major), zeros if absent.
  */
 export const RAW = {
   FACE: 0,

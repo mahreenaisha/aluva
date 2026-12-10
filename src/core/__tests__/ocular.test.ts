@@ -25,13 +25,15 @@ function face(opening: number, irisShift = 0) {
     { x: 0.5, y: 0.5 },
     { x: 0.5, y: 0.2 },
     { x: 0.5, y: 0.8 },
+    { x: 0.2, y: 0.5 },
+    { x: 0.8, y: 0.5 },
   ];
 }
 
 describe('ocular geometry', () => {
   it('raw layout matches the landmark list', () => {
-    expect(LANDMARK_IDS.length).toBe(17);
-    expect(RAW.LENGTH).toBe(70);
+    expect(LANDMARK_IDS.length).toBe(19);
+    expect(RAW.LENGTH).toBe(76);
   });
 
   it('EAR equals the lid opening ratio for a rectangular eye', () => {

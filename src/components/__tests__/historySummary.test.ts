@@ -66,4 +66,23 @@ describe('summarizeHistory', () => {
     expect(summary.redDays).toBe(0);
     expect(summary.average).toBeNull();
   });
+
+  it('keeps the newest check when two checks on the same day share the same clock', () => {
+    const summary = summarizeHistory(
+      [
+        session({ id: 'newer', clock: 10 * 24 + 16.5, createdAt: 2000, score: 89, band: 'GREEN' }),
+        session({ id: 'older', clock: 10 * 24 + 16.5, createdAt: 1000, score: 42, band: 'RED' }),
+      ],
+      'athlete',
+      now,
+      7,
+      false,
+    );
+
+    expect(summary.daysChecked).toBe(1);
+    expect(summary.redDays).toBe(0);
+    expect(summary.average).toBe(89);
+    expect(summary.daily[6]).toBe(89);
+    expect(summary.markBand).toBe('GREEN');
+  });
 });

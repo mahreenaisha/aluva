@@ -38,7 +38,9 @@ export function summarizeHistory(
   for (const s of sessions) {
     const day = dayIndex(s.clock);
     const prev = latest.get(day);
-    if (!prev || s.clock >= prev.clock) latest.set(day, s);
+    if (!prev || s.clock > prev.clock || (s.clock === prev.clock && s.createdAt > prev.createdAt)) {
+      latest.set(day, s);
+    }
   }
 
   const daily: (number | null)[] = [];

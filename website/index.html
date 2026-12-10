@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>aluva · a 60-second readiness check</title>
+    <meta
+      name="description"
+      content="aluva tells you whether to push hard or rest. a 60-second check on the phone you already own. free, offline, android."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="media/aluva-icon.png" />
+  </head>
+  <body>
+    <div class="field">
+      <img class="sticker" src="media/stickers/sleep.png" alt="Sleeping face" style="left: 2.5vw; top: 118px; width: 72px; rotate: -8deg" />
+      <img class="sticker" src="media/stickers/coffee.png" alt="Coffee" style="right: 3vw; top: 148px; width: 54px; rotate: 8deg" />
+      <img class="sticker" src="media/stickers/alarm.png" alt="Alarm clock" style="left: 6vw; top: 24%; width: 64px; rotate: 6deg" />
+      <img class="sticker" src="media/stickers/lift.png" alt="Weight lifter" style="right: 5vw; top: 30%; width: 80px; rotate: -6deg" />
+      <img class="sticker" src="media/stickers/eye.png" alt="An eye" style="left: 3vw; top: 46%; width: 60px; rotate: -4deg" />
+      <img class="sticker" src="media/stickers/stopwatch.png" alt="Stopwatch" style="right: 4vw; top: 50%; width: 58px; rotate: 10deg" />
+      <img class="sticker" src="media/stickers/moon.png" alt="Moon" style="left: 7vw; top: 66%; width: 52px; rotate: 8deg" />
+      <img class="sticker" src="media/stickers/runner.png" alt="Runner" style="right: 3vw; top: 70%; width: 74px; rotate: -8deg" />
+      <img class="sticker" src="media/stickers/zzz.png" alt="Sleep" style="left: 3vw; top: 84%; width: 50px; rotate: -12deg" />
+      <img class="sticker" src="media/stickers/bed.png" alt="Bed" style="right: 6vw; top: 86%; width: 68px; rotate: 5deg" />
+    </div>
+    <header class="bar">
+      <a class="mark" href="#top"><img src="media/aluva-icon.png" alt="" width="28" height="28" />aluva</a>
+      <a class="bar-link" href="#download">get aluva</a>
+    </header>
+
+    <main id="top">
+      <section class="hero" id="download">
+        <h1>aluva</h1>
+        <p class="lede">
+          a 60-second check that says whether to push hard or rest. no watch. no internet.
+        </p>
+        <a class="pill" href="aluva.apk" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M7.2 8.4 5.6 5.7a.6.6 0 0 1 1-.6l1.6 2.8a7 7 0 0 1 8.6 0l1.6-2.8a.6.6 0 1 1 1 .6L16.8 8.4A6.4 6.4 0 0 1 18.5 12v.6H5.5V12a6.4 6.4 0 0 1 1.7-3.6ZM8.2 11.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Zm7.6 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6ZM6 14.2h1.3v5.2a1.1 1.1 0 0 0 2.2 0v-5.2h5v5.2a1.1 1.1 0 0 0 2.2 0v-5.2H18a1 1 0 0 1 1 1V18a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-2.8a1 1 0 0 1 1-1Z"
+            />
+          </svg>
+          download for android
+        </a>
+        <p class="fine">free. android 9 or newer. works offline.</p>
+
+        <figure class="player">
+          <video
+            id="hero-video"
+            src="media/aluva-ad.mp4"
+            autoplay
+            muted
+            loop
+            playsinline
+          ></video>
+          <button class="play" type="button" data-play="hero-video">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M8 5.5v13l11-6.5-11-6.5Z" />
+            </svg>
+            play video
+          </button>
+          <figcaption>the check</figcaption>
+        </figure>
+      </section>
+
+      <section class="chapter reveal">
+        <h2>log the night, then the work</h2>
+        <p>
+          sleep and workouts go on the schedule screen. night sleep counts for more than an afternoon nap.
+          hard sessions stay on the books for a few days.
+        </p>
+        <figure class="frame phone">
+          <img
+            src="media/home-current.png"
+            alt="Athlete home. Three nights of sleep and one training session are logged."
+          />
+        </figure>
+      </section>
+
+      <section class="chapter reveal">
+        <h2>sixty seconds, on this phone</h2>
+        <p>
+          for about 45 seconds a black dot appears at random on a white screen. tap the moment you see it.
+          then the target jumps to the corners: tap the filled dots, and let the hollow rings pass. the front
+          camera watches whether your eyelids stay shut and whether your eyes follow. the video never leaves
+          the phone.
+        </p>
+        <figure class="frame phone">
+          <video src="media/pvt_dots.mp4" autoplay muted loop playsinline></video>
+        </figure>
+      </section>
+
+      <section class="chapter reveal">
+        <h2>push heavy, or leave it</h2>
+        <p>
+          a fresh check says push heavy, and marks the best hours to use it. a tired one says technique
+          only, or deload.
+        </p>
+        <div class="pair">
+          <figure class="frame phone">
+            <img src="media/rested_result_top.png" alt="Push heavy. Readiness 89." />
+            <figcaption>push heavy</figcaption>
+          </figure>
+          <figure class="frame phone">
+            <img src="media/overtrained_result_top.png" alt="Technique only. Readiness 60." />
+            <figcaption>technique only</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="faq reveal" id="faq">
+        <h2>questions</h2>
+        <p class="faq-lead">what to know before you install it.</p>
+        <div class="accordion">
+          <div class="item open">
+            <button type="button" aria-expanded="true">
+              what is aluva?
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="panel">
+              <p>
+                a check for how ready you are right now. it mixes the sleep and training you log with a
+                60-second reaction test and, if you allow it, the front camera. athletes get push heavy,
+                technique only, or deload. duty crews get fit, caution, or unfit.
+              </p>
+            </div>
+          </div>
+          <div class="item">
+            <button type="button" aria-expanded="false">
+              does it need the internet?
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="panel">
+              <p>no. the check runs on the phone. you can take it in airplane mode.</p>
+            </div>
+          </div>
+          <div class="item">
+            <button type="button" aria-expanded="false">
+              does the camera record me?
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="panel">
+              <p>
+                the camera looks at eyelids and whether your eyes follow the targets. no video is stored or
+                sent anywhere. you can run the check without the camera. the score then uses your taps and
+                your schedule.
+              </p>
+            </div>
+          </div>
+          <div class="item">
+            <button type="button" aria-expanded="false">
+              is this a medical device?
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="panel">
+              <p>
+                aluva is a screening aid, not a medical device. follow your operator’s fatigue rules.
+              </p>
+            </div>
+          </div>
+          <div class="item">
+            <button type="button" aria-expanded="false">
+              which phones can install it?
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="panel">
+              <p>
+                android 9 or newer, for now. there is no app store or play store build yet. the download on
+                this page is an apk.
+              </p>
+            </div>
+          </div>
+          <div class="item">
+            <button type="button" aria-expanded="false">
+              how do i install the apk?
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="panel">
+              <p>
+                download the file, open it, and allow installs from your browser or files app when android
+                asks. then open aluva.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="pill" href="aluva.apk" download>download for android</a>
+      <p>aluva is a screening aid, not a medical device. follow your operator’s fatigue rules.</p>
+      <p class="fine">© aluva</p>
+      <p class="fine">stickers from <a href="https://openmoji.org/">openmoji</a>, cc by-sa 4.0</p>
+    </footer>
+    <script src="main.js"></script>
+  </body>
+</html>

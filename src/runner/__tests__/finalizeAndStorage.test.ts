@@ -338,8 +338,13 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and appSto
     store.setBenchmark({ tier: 'B', p90Ms: 34, delegate: 'cpu', at: 12345 });
     expect(useApp.getState().benchmark?.tier).toBe('B');
 
+    expect(useApp.getState().deepCheck).toBe(false);
+    store.setDeepCheck(true);
+    expect(useApp.getState().deepCheck).toBe(true);
+
     store.resetAll();
     expect(useApp.getState().onboarded).toBe(false);
     expect(useApp.getState().benchmark).toBeNull();
+    expect(useApp.getState().deepCheck).toBe(false);
   });
 });

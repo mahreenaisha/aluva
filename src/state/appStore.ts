@@ -21,6 +21,7 @@ export interface AppState {
   demoMode: boolean;
   showHud: boolean;
   useCamera: boolean;
+  deepCheck: boolean;
   benchmark: Benchmark | null;
   drafts: Record<Mode, ScheduleDraft>;
   activePresetId: PresetId | null;
@@ -30,6 +31,7 @@ export interface AppState {
   setDemoMode: (on: boolean) => void;
   setShowHud: (on: boolean) => void;
   setUseCamera: (on: boolean) => void;
+  setDeepCheck: (on: boolean) => void;
   setBenchmark: (b: Benchmark | null) => void;
   setDraft: (mode: Mode, draft: ScheduleDraft) => void;
   activatePreset: (id: PresetId | null, mode?: Mode) => void;
@@ -51,6 +53,7 @@ const initial = {
   demoMode: false,
   showHud: true,
   useCamera: true,
+  deepCheck: false,
   benchmark: null,
   drafts: freshDrafts(),
   activePresetId: null,
@@ -65,6 +68,7 @@ export const useApp = create<AppState>()(
       setDemoMode: (demoMode) => set(demoMode ? { demoMode } : { demoMode, activePresetId: null }),
       setShowHud: (showHud) => set({ showHud }),
       setUseCamera: (useCamera) => set({ useCamera }),
+      setDeepCheck: (deepCheck) => set({ deepCheck }),
       setBenchmark: (benchmark) => set({ benchmark }),
       setDraft: (mode, draft) => set((s) => ({ drafts: { ...s.drafts, [mode]: draft } })),
       activatePreset: (activePresetId, mode) =>
@@ -101,10 +105,21 @@ export const useApp = create<AppState>()(
         demoMode,
         showHud,
         useCamera,
+        deepCheck,
         benchmark,
         drafts,
         activePresetId,
-      }) => ({ onboarded, mode, demoMode, showHud, useCamera, benchmark, drafts, activePresetId }),
+      }) => ({
+        onboarded,
+        mode,
+        demoMode,
+        showHud,
+        useCamera,
+        deepCheck,
+        benchmark,
+        drafts,
+        activePresetId,
+      }),
     },
   ),
 );

@@ -30,7 +30,9 @@ function Step({ n, title, body }: { n: number; title: string; body: string }) {
 export default function PreCheck() {
   const t = useTheme();
   const { deep } = useLocalSearchParams<{ deep?: string }>();
-  const isDeep = deep === '1';
+  const preferredDeep = useApp((s) => s.deepCheck);
+  const setDeepCheck = useApp((s) => s.setDeepCheck);
+  const [isDeep, setIsDeep] = useState(deep === '1' ? true : preferredDeep);
   const ctx = useCheckContext();
   const prefersCamera = useApp((s) => s.useCamera);
   const setUseCamera = useApp((s) => s.setUseCamera);
@@ -47,6 +49,12 @@ export default function PreCheck() {
       params: { camera: camera ? '1' : '0', deep: isDeep ? '1' : '0' },
     });
 
+  const onDurationChoice = (v: '60s' | '3m') => {
+    const next = v === '3m';
+    setIsDeep(next);
+    if (deep !== '1') setDeepCheck(next);
+  };
+
   const onCameraChoice = async (v: 'on' | 'off') => {
     if (v === 'off') return setUseCamera(false);
     setUseCamera(true);
@@ -58,7 +66,12 @@ export default function PreCheck() {
 
   return (
     <Screen
-      header={<Header title={isDeep ? '3-minute retest' : '60-second check'} onBack={() => router.back()} />}
+      header={
+        <Header
+          title={isDeep ? (deep === '1' ? '3-minute retest' : '3-minute check') : '60-second check'}
+          onBack={() => router.back()}
+        />
+      }
       footer={<Button label="I'm ready" onPress={start} loading={busy} />}
     >
       <View style={styles.steps}>
@@ -78,6 +91,25 @@ export default function PreCheck() {
           body="In the last 10 seconds, look at each target as it jumps. Tap filled dots only; let hollow rings pass."
         />
       </View>
+
+      <Section title="Duration">
+        <Segmented
+          options={[
+            { value: '60s', label: '60 seconds' },
+            { value: '3m', label: '3 minutes' },
+          ]}
+          value={isDeep ? '3m' : '60s'}
+          onChange={onDurationChoice}
+          accessibilityLabel="Check duration"
+        />
+        <View style={[styles.note, { backgroundColor: t.surface }]}>
+          <Text variant="caption" tone="secondary">
+            {isDeep
+              ? 'Higher precision (~55 taps, 3× eye data). Best for Duty sign-on or borderline results.'
+              : 'Fast daily screen (~15 taps + 10 s eye tracking).'}
+          </Text>
+        </View>
+      </Section>
 
       <Section title="Camera">
         <Segmented

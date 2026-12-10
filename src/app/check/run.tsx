@@ -50,7 +50,7 @@ export default function Run() {
   const [ctx] = useState(live);
 
   if (params.scripted === '1') {
-    return ctx.preset ? <ScriptedReplay ctx={ctx} /> : <Redirect href="/" />;
+    return ctx.preset ? <ScriptedReplay ctx={ctx} deep={params.deep === '1'} /> : <Redirect href="/" />;
   }
   return <LiveRun ctx={ctx} camera={params.camera === '1'} deep={params.deep === '1'} />;
 }

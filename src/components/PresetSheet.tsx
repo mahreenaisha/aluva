@@ -13,13 +13,15 @@ const EXPECTED_LABEL = { GREEN: 'Expect Green', AMBER: 'Expect Amber', RED: 'Exp
 export function PresetSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const activatePreset = useApp((s) => s.activatePreset);
   const activeId = useApp((s) => s.activePresetId);
+  const deepCheck = useApp((s) => s.deepCheck);
   const presets = useMemo(() => buildPresets(dayIndex(toLocalHours(new Date()))), []);
 
   const start = (p: DemoPreset, scripted: boolean) => {
     activatePreset(p.id, p.mode);
     onClose();
-    if (scripted) router.push({ pathname: '/check/run', params: { scripted: '1' } });
-    else router.push('/check/precheck');
+    if (scripted) {
+      router.push({ pathname: '/check/run', params: { scripted: '1', deep: deepCheck ? '1' : '0' } });
+    } else router.push('/check/precheck');
   };
 
   return (

@@ -160,9 +160,11 @@ export default function Result() {
         <Text variant="body" align="center" style={styles.headline}>
           {rx.headline}
         </Text>
-        {session.source === 'scripted' && (
+        {(session.source === 'scripted' || session.deep) && (
           <Text variant="caption" tone="tertiary">
-            Scripted demo replay
+            {[session.source === 'scripted' && 'Scripted demo replay', session.deep && '3-minute check']
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         )}
       </View>
@@ -228,6 +230,7 @@ export default function Result() {
         {showTelemetry && (
           <View>
             <Divider />
+            <Row label="Check length" value={session.deep ? '3 minutes' : '60 seconds'} />
             <Row label="Valid trials" value={String(p.validTrials)} />
             <Row label="Median / mean RT" value={`${formatMs(p.medianRtMs)} / ${formatMs(p.meanRtMs)}`} />
             <Row

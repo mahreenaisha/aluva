@@ -38,6 +38,7 @@ export default function Home() {
   const t = useTheme();
   const onboarded = useApp((s) => s.onboarded);
   const demoMode = useApp((s) => s.demoMode);
+  const deepCheck = useApp((s) => s.deepCheck);
   const setMode = useApp((s) => s.setMode);
   const activatePreset = useApp((s) => s.activatePreset);
   const draft = useApp((s) => s.drafts[s.mode]);
@@ -88,7 +89,15 @@ export default function Home() {
       footer={
         <>
           <Button
-            label={ctx.preset ? 'Start 60s check (demo)' : 'Start 60s check'}
+            label={
+              ctx.preset
+                ? deepCheck
+                  ? 'Start 3-min check (demo)'
+                  : 'Start 60s check (demo)'
+                : deepCheck
+                  ? 'Start 3-min check'
+                  : 'Start 60s check'
+            }
             onPress={() => router.push('/check/precheck')}
             accessibilityHint="Opens the check instructions"
           />
@@ -146,8 +155,8 @@ export default function Home() {
             <ScoreDial score={null} size={200} caption="Not checked today" />
             <Text variant="body" tone="secondary" align="center" style={styles.heroCopy}>
               {ctx.mode === 'athlete'
-                ? 'A 60-second reaction and eye check tells you whether to push, hold, or deload.'
-                : 'A 60-second vigilance check before sign-on: Fit, Caution or Unfit.'}
+                ? `A ${deepCheck ? '3-minute' : '60-second'} reaction and eye check tells you whether to push, hold, or deload.`
+                : `A ${deepCheck ? '3-minute' : '60-second'} vigilance check before sign-on: Fit, Caution or Unfit.`}
             </Text>
           </View>
         )}

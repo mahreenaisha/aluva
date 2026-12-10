@@ -72,6 +72,21 @@ export default function Settings() {
 
       <Section title="Check">
         <Divider />
+        <View style={styles.segRow}>
+          <Text variant="label" tone="secondary">
+            Default length
+          </Text>
+          <Segmented
+            options={[
+              { value: '60s', label: '60 seconds' },
+              { value: '3m', label: '3 minutes' },
+            ]}
+            value={s.deepCheck ? '3m' : '60s'}
+            onChange={(v) => s.setDeepCheck(v === '3m')}
+            accessibilityLabel="Default check length"
+          />
+        </View>
+        <Divider />
         <SwitchRow
           label="Use camera"
           detail="Eye closure, microsleeps and head nods. Processed on device."
@@ -190,5 +205,6 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  segRow: { gap: space.sm, paddingVertical: space.md },
   about: { paddingVertical: space.xxl },
 });

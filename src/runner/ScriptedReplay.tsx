@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { lapseThreshold } from '@/core/pvtAnalyzer';
-import { createTrialPlan, STANDARD_TIMELINE } from '@/core/pvtSchedule';
+import { createTrialPlan, DEEP_TIMELINE, STANDARD_TIMELINE } from '@/core/pvtSchedule';
 import { generateScriptedRun } from '@/core/scriptedRun';
 import { median } from '@/core/stats';
 import type { CheckContext } from '@/state/context';
@@ -19,15 +19,16 @@ interface TickerEvent {
   text: string;
 }
 
-export function ScriptedReplay({ ctx }: { ctx: CheckContext }) {
+export function ScriptedReplay({ ctx, deep = false }: { ctx: CheckContext; deep?: boolean }) {
   const t = useTheme();
   const preset = ctx.preset!;
-  const total = STANDARD_TIMELINE.totalMs;
+  const tl = deep ? DEEP_TIMELINE : STANDARD_TIMELINE;
+  const total = tl.totalMs;
   const [testMs, setTestMs] = useState(0);
   const done = useRef(false);
 
   const { run, samples, trace, events } = useMemo(() => {
-    const plan = createTrialPlan(preset.script.seed);
+    const plan = createTrialPlan(preset.script.seed, tl);
     const scripted = generateScriptedRun(plan, preset.script);
     const trace: number[] = [];
     const s = scripted.samples;
@@ -50,14 +51,14 @@ export function ScriptedReplay({ ctx }: { ctx: CheckContext }) {
       ...scripted.run.falseStartTaps.map((tMs) => ({ tMs, text: 'Early tap' })),
     ].sort((a, b) => a.tMs - b.tMs);
     return { run: scripted.run, samples: scripted.samples, trace, events };
-  }, [preset]);
+  }, [preset, tl]);
 
   const finish = () => {
     if (done.current) return;
     done.current = true;
     const id = finalizeSession({
       ctx,
-      timeline: STANDARD_TIMELINE,
+      timeline: tl,
       run,
       samples,
       expectedFps: preset.script.ocular?.fps ?? 30,
@@ -71,7 +72,7 @@ export function ScriptedReplay({ ctx }: { ctx: CheckContext }) {
         downgraded: false,
       },
       source: 'scripted',
-      deep: false,
+      deep,
     });
     router.replace(`/result/${id}`);
   };
@@ -90,7 +91,6 @@ export function ScriptedReplay({ ctx }: { ctx: CheckContext }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const tl = STANDARD_TIMELINE;
   const phase = testMs < tl.calibrationEndMs ? 'Calibrating' : testMs < tl.pvtEndMs ? 'Reaction test' : 'Corner targets';
   const answered = run.trials.filter((tr) => tr.kind === 'pvt' && tr.responseMs != null && tr.responseMs <= testMs);
   const med = median(answered.map((tr) => tr.responseMs! - tr.onsetMs));

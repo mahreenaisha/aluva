@@ -45,11 +45,20 @@ a {
 }
 
 .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--accent);
   font-weight: 600;
   font-size: 1.05rem;
   letter-spacing: -0.03em;
   text-decoration: none;
+}
+
+.mark img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
 }
 
 .bar-link {
@@ -277,11 +286,6 @@ footer .pill {
 footer p {
   margin: 8px auto;
   max-width: 36rem;
-}
-
-.credits {
-  color: var(--muted);
-  font-size: 0.85rem;
 }
 
 @media (max-width: 640px) {

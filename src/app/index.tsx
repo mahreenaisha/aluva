@@ -2,14 +2,14 @@ import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { OutlookSummary } from '@/components/OutlookSummary';
+import { outlookHeadline, OutlookSummary } from '@/components/OutlookSummary';
 import { ReadinessGuide } from '@/components/ReadinessGuide';
 import { PresetSheet } from '@/components/PresetSheet';
-import { Stat, StatRow } from '@/components/Stat';
 import { dayIndex, formatClock, formatDuration } from '@/core/clock';
+import type { Outlook } from '@/core/evaluate';
 import { verdictLabel, prescriptionFor } from '@/core/prescriptions';
 import { sleepHours } from '@/core/scheduleDraft';
-import type { Mode } from '@/core/types';
+import type { LocalHours, Mode } from '@/core/types';
 import { useApp } from '@/state/appStore';
 import { useCheckContext, useOutlook } from '@/state/context';
 import { useSessions } from '@/storage/sessionStore';
@@ -28,6 +28,31 @@ import {
   space,
   useTheme,
 } from '@/ui';
+import { formatWindow } from '@/ui/format';
+
+function uncheckedCopy(
+  mode: Mode,
+  outlook: Outlook,
+  now: LocalHours,
+): { title: string; body: string } {
+  if (mode === 'athlete') {
+    const peak = outlook.peakWindow;
+    if (!peak) {
+      return {
+        title: 'No training window left before your next sleep.',
+        body: 'A check still tells you whether today is for hard work or rest.',
+      };
+    }
+    const when = formatWindow(peak, now);
+    return peak.meetsFloor
+      ? { title: `Your best window is ${when}.`, body: 'Check in to confirm you should use it.' }
+      : {
+          title: `Best time left is ${when}.`,
+          body: 'It is below ideal. Check in before you train.',
+        };
+  }
+  return { title: outlookHeadline(mode, outlook, now), body: 'Check in before you sign on.' };
+}
 
 const MODES = [
   { value: 'athlete', label: 'Athlete' },
@@ -70,7 +95,7 @@ export default function Home() {
 
   if (!onboarded) return <Redirect href="/onboarding" />;
 
-  const a = outlook.assessment;
+  const prompt = today ? null : uncheckedCopy(ctx.mode, outlook, ctx.now);
   const header = (
     <View style={styles.header}>
       <Text variant="heading" style={styles.wordmark}>
@@ -123,11 +148,7 @@ export default function Home() {
               Simulated clock {formatClock(ctx.now)}
             </Text>
           </View>
-          <Pressable
-            onPress={() => activatePreset(null)}
-            accessibilityRole="button"
-            hitSlop={12}
-          >
+          <Pressable onPress={() => activatePreset(null)} accessibilityRole="button" hitSlop={12}>
             <Text variant="label">Exit</Text>
           </Pressable>
         </View>
@@ -153,24 +174,24 @@ export default function Home() {
           </Pressable>
         ) : (
           <View style={styles.heroInner}>
-            <ScoreDial score={null} size={200} caption="Not checked today" />
+            <Text variant="heading" align="center" style={styles.heroCopy}>
+              {prompt?.title}
+            </Text>
             <Text variant="body" tone="secondary" align="center" style={styles.heroCopy}>
-              {ctx.mode === 'athlete'
-                ? `A ${deepCheck ? '3-minute' : '60-second'} reaction and eye check tells you whether to push, hold, or deload.`
-                : `A ${deepCheck ? '3-minute' : '60-second'} vigilance check before sign-on: Fit, Caution or Unfit.`}
+              {prompt?.body}
             </Text>
           </View>
         )}
       </View>
 
-      <StatRow>
-        <Stat label="Sleep battery" value={`${Math.round(a.reservoir)}%`} />
-        <Stat label="Schedule score" value={String(Math.round(a.score))} />
-        <Stat label="Sleep, 72 h" value={formatDuration(a.effectiveSleep72h)} />
-      </StatRow>
-
       <Section title="Next 24 hours">
-        <OutlookSummary mode={ctx.mode} outlook={outlook} now={ctx.now} band={today?.band} height={140} />
+        <OutlookSummary
+          mode={ctx.mode}
+          outlook={outlook}
+          now={ctx.now}
+          band={today?.band}
+          height={140}
+        />
       </Section>
 
       <Section>

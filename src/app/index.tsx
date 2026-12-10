@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { OutlookSummary } from '@/components/OutlookSummary';
+import { ReadinessGuide } from '@/components/ReadinessGuide';
 import { PresetSheet } from '@/components/PresetSheet';
 import { Stat, StatRow } from '@/components/Stat';
 import { dayIndex, formatClock, formatDuration } from '@/core/clock';
@@ -44,6 +45,7 @@ export default function Home() {
   const outlook = useOutlook(ctx);
   const sessions = useSessions((s) => s.index);
   const [presetsOpen, setPresetsOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const today = useMemo(() => {
     const day = dayIndex(ctx.now);
@@ -152,10 +154,19 @@ export default function Home() {
       </View>
 
       <StatRow>
-        <Stat label="Reservoir" value={`${Math.round(a.reservoir)}%`} />
+        <Stat label="Sleep battery" value={`${Math.round(a.reservoir)}%`} />
         <Stat label="Schedule score" value={String(Math.round(a.score))} />
         <Stat label="Sleep, 72 h" value={formatDuration(a.effectiveSleep72h)} />
       </StatRow>
+
+      <Pressable
+        onPress={() => setGuideOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel="What these numbers mean"
+        style={styles.guideLink}
+      >
+        <Text variant="label">What these numbers mean</Text>
+      </Pressable>
 
       <Section title="Next 24 hours">
         <OutlookSummary mode={ctx.mode} outlook={outlook} now={ctx.now} band={today?.band} height={140} />
@@ -168,6 +179,7 @@ export default function Home() {
       </Section>
 
       <PresetSheet visible={presetsOpen} onClose={() => setPresetsOpen(false)} />
+      <ReadinessGuide visible={guideOpen} mode={ctx.mode} onClose={() => setGuideOpen(false)} />
     </Screen>
   );
 }
@@ -199,4 +211,5 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingVertical: space.xl },
   heroInner: { alignItems: 'center', gap: space.md },
   heroCopy: { maxWidth: 320 },
+  guideLink: { alignSelf: 'flex-start', marginTop: space.md, paddingVertical: space.xs },
 });

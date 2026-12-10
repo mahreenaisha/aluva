@@ -125,7 +125,7 @@ function Timeline72h({
         </View>
         <View style={styles.summaryRight}>
           <Text variant="caption" tone="secondary" align="right">
-            Reservoir {Math.round(reservoir)}%
+            Sleep battery {Math.round(reservoir)}%
           </Text>
           <Text variant="caption" tone="secondary" align="right" tabular>
             Sleep 72h · {formatDuration(sleep72h)}

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { toLocalHours } from '@/core/clock';
 import type { PresetId } from '@/core/demoPresets';
-import { defaultDraft, type ScheduleDraft } from '@/core/scheduleDraft';
+import { defaultDraft, materializeDraft, type ScheduleDraft } from '@/core/scheduleDraft';
 import type { Mode } from '@/core/types';
 import { zustandStorage } from '@/storage/mmkv';
 import type { Tier } from '@/vision/deviceTier';
@@ -35,6 +36,15 @@ export interface AppState {
   resetAll: () => void;
 }
 
+function freshDrafts() {
+  const now = toLocalHours(new Date());
+  const nowMs = Date.now();
+  return {
+    athlete: materializeDraft(defaultDraft('athlete'), now, nowMs, true),
+    duty: materializeDraft(defaultDraft('duty'), now, nowMs, true),
+  };
+}
+
 const initial = {
   onboarded: false,
   mode: 'athlete' as Mode,
@@ -42,7 +52,7 @@ const initial = {
   showHud: true,
   useCamera: true,
   benchmark: null,
-  drafts: { athlete: defaultDraft('athlete'), duty: defaultDraft('duty') },
+  drafts: freshDrafts(),
   activePresetId: null,
 };
 
@@ -59,11 +69,31 @@ export const useApp = create<AppState>()(
       setDraft: (mode, draft) => set((s) => ({ drafts: { ...s.drafts, [mode]: draft } })),
       activatePreset: (activePresetId, mode) =>
         set(mode ? { activePresetId, mode } : { activePresetId }),
-      resetAll: () => set({ ...initial }),
+      resetAll: () => set({ ...initial, drafts: freshDrafts() }),
     }),
     {
       name: 'app',
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) => {
+        if (!persisted || typeof persisted !== 'object') return persisted;
+        const p = persisted as Partial<AppState>;
+        if (version < 2 && p.drafts) {
+          const now = toLocalHours(new Date());
+          const nowMs = Date.now();
+          return {
+            ...p,
+            drafts: {
+              athlete: p.drafts.athlete
+                ? materializeDraft(p.drafts.athlete, now, nowMs, true)
+                : materializeDraft(defaultDraft('athlete'), now, nowMs, true),
+              duty: p.drafts.duty
+                ? materializeDraft(p.drafts.duty, now, nowMs, true)
+                : materializeDraft(defaultDraft('duty'), now, nowMs, true),
+            },
+          };
+        }
+        return persisted;
+      },
       storage: createJSONStorage(() => zustandStorage),
       partialize: ({
         onboarded,

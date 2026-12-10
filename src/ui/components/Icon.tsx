@@ -16,7 +16,8 @@ export type IconName =
   | 'calendar'
   | 'sparkle'
   | 'check'
-  | 'info';
+  | 'info'
+  | 'lock';
 
 const PATHS: Record<IconName, string> = {
   'chevron-left': 'M15 5l-7 7 7 7',
@@ -33,6 +34,7 @@ const PATHS: Record<IconName, string> = {
   sparkle: 'M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   info: 'M12 11v6M12 7.5v.5',
+  lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12a1 1 0 011 1v7a1 1 0 01-1 1H6a1 1 0 01-1-1v-7a1 1 0 011-1z',
 };
 
 export interface IconProps {

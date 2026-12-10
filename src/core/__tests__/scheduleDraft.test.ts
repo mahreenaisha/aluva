@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { scheduleOutlook } from '../evaluate';
 import {
+  ENTRY_LOCK_AGE_MS,
+  clampHourForDay,
   defaultDraft,
+  defaultNewSleep,
+  defaultNewTraining,
   draftToSchedule,
+  entryDayOffset,
+  entryLockState,
+  materializeDraft,
+  maxTodayHour,
   nightTurnTemplate,
   sleepHours,
   sleepSpan,
@@ -46,5 +54,70 @@ describe('schedule drafts', () => {
     const outlook = scheduleOutlook('duty', draftToSchedule(nightTurnTemplate(), now), now);
     expect(outlook.riskWindow?.level).toBe('high');
     expect(outlook.riskWindow!.start).toBeGreaterThan(at(24));
+  });
+
+  it('clamps Today times to current time and picks non-future defaults', () => {
+    const now = at(13.4); // 13:24 -> maxTodayHour = 13:15 (13.25)
+    expect(maxTodayHour(now)).toBe(13.25);
+    expect(clampHourForDay(18, 0, now)).toBe(13.25);
+    expect(clampHourForDay(18, -1, now)).toBe(18);
+    expect(defaultNewSleep(now)).toEqual({ day: 0, bed: 12.25, wake: 13.25 });
+    expect(defaultNewTraining(now)).toEqual({ day: 0, at: 12.25, rpe: 7, durationMin: 60 });
+
+    const midnight = at(0.3); // 00:18 -> falls back to Yesterday
+    expect(defaultNewSleep(midnight).day).toBe(-1);
+    expect(defaultNewTraining(midnight).day).toBe(-1);
+  });
+
+  it('keeps materialized entries anchored to their calendar dayIndex across days', () => {
+    const nowMs = 1_700_000_000_000;
+    const mat = materializeDraft(defaultDraft('athlete'), at(10), nowMs, true);
+    const todaySleep = mat.sleeps[2]!;
+    expect(todaySleep.dayIndex).toBe(TODAY);
+    expect(entryDayOffset(todaySleep, TODAY)).toBe(0);
+    expect(entryDayOffset(todaySleep, TODAY + 1)).toBe(-1);
+    expect(sleepSpan(todaySleep, TODAY + 1)).toEqual({ start: at(-1), end: at(7) });
+  });
+
+  it('enforces hybrid 2-edit and 24-hour lock policy for past entries while keeping upcoming duty legs editable', () => {
+    const nowMs = 1_700_000_000_000;
+    const now = at(14);
+    const mat = materializeDraft(defaultDraft('athlete'), now, nowMs, true);
+
+    // Onboarding default from 2 days ago stays editable on Day 0 until 24h pass or 2 edits.
+    const oldDefault = mat.sleeps[0]!;
+    expect(entryLockState('sleep', oldDefault, now, nowMs).locked).toBe(false);
+    expect(entryLockState('sleep', { ...oldDefault, edits: 2 }, now, nowMs)).toMatchObject({
+      locked: true,
+      reason: 'edits',
+      remainingEdits: 0,
+    });
+    expect(
+      entryLockState('sleep', oldDefault, now + 24, nowMs + ENTRY_LOCK_AGE_MS + 1),
+    ).toMatchObject({ locked: true, reason: 'age' });
+
+    // User-added entry older than 24 h locks immediately.
+    const pastUser = { day: -2, dayIndex: TODAY - 2, bed: 23, wake: 7, createdAt: nowMs, edits: 0, isDefault: false };
+    expect(entryLockState('sleep', pastUser, now, nowMs)).toMatchObject({ locked: true, reason: 'age' });
+
+    // Today user entry allows 2 edits within 24 h.
+    const todayUser = { day: 0, dayIndex: TODAY, bed: 12, wake: 13, createdAt: nowMs, edits: 1, isDefault: false };
+    expect(entryLockState('sleep', todayUser, now, nowMs)).toEqual({
+      locked: false,
+      reason: null,
+      remainingEdits: 1,
+    });
+
+    // Upcoming duty leg stays editable until completed even if created >24h earlier.
+    const futureDuty = {
+      day: 0,
+      dayIndex: TODAY,
+      signOn: 22,
+      signOff: 6,
+      createdAt: nowMs - ENTRY_LOCK_AGE_MS - 1000,
+      edits: 0,
+      isDefault: false,
+    };
+    expect(entryLockState('duty', futureDuty, now, nowMs).locked).toBe(false);
   });
 });

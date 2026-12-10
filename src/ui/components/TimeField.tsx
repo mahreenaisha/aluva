@@ -129,6 +129,8 @@ export interface TimeFieldProps {
   hour: number;
   onChange: (hour: number) => void;
   stepMinutes?: number;
+  min?: number;
+  max?: number;
 }
 
 export const TimeField = memo(function TimeField({
@@ -137,14 +139,19 @@ export const TimeField = memo(function TimeField({
   hour,
   onChange,
   stepMinutes = 15,
+  min,
+  max,
 }: TimeFieldProps) {
+  const bounded = min != null || max != null;
   return (
     <Stepper
       label={label}
       detail={detail}
       value={hour}
       step={stepMinutes / 60}
-      wrap={24}
+      min={min ?? 0}
+      max={max ?? 23.75}
+      wrap={bounded ? undefined : 24}
       format={formatClock}
       onChange={onChange}
     />

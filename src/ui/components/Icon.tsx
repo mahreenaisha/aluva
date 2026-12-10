@@ -17,6 +17,7 @@ export type IconName =
   | 'sparkle'
   | 'check'
   | 'info'
+  | 'help'
   | 'lock';
 
 const PATHS: Record<IconName, string> = {
@@ -34,6 +35,7 @@ const PATHS: Record<IconName, string> = {
   sparkle: 'M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   info: 'M12 11v6M12 7.5v.5',
+  help: 'M9.4 9.3a2.7 2.7 0 115.1 1.3c0 1.8-2.5 2-2.5 3.6M12 17.4v.5',
   lock: 'M7 11V8a5 5 0 0110 0v3M6 11h12a1 1 0 011 1v7a1 1 0 01-1 1H6a1 1 0 01-1-1v-7a1 1 0 011-1z',
 };
 
@@ -49,7 +51,9 @@ export const Icon = memo(function Icon({ name, size = 22, color, strokeWidth = 1
   const stroke = color ?? t.text;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false}>
-      {name === 'info' && <Circle cx={12} cy={12} r={9} stroke={stroke} strokeWidth={strokeWidth} />}
+      {(name === 'info' || name === 'help') && (
+        <Circle cx={12} cy={12} r={9} stroke={stroke} strokeWidth={strokeWidth} />
+      )}
       <Path
         d={PATHS[name]}
         stroke={stroke}

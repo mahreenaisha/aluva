@@ -77,6 +77,7 @@ export default function Home() {
         Aluva
       </Text>
       <View style={styles.headerIcons}>
+        <IconButton icon="help" label="Help" onPress={() => setGuideOpen(true)} />
         <IconButton icon="history" label="History" onPress={() => router.push('/history')} />
         <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
       </View>
@@ -168,15 +169,6 @@ export default function Home() {
         <Stat label="Sleep, 72 h" value={formatDuration(a.effectiveSleep72h)} />
       </StatRow>
 
-      <Pressable
-        onPress={() => setGuideOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="What these numbers mean"
-        style={styles.guideLink}
-      >
-        <Text variant="label">What these numbers mean</Text>
-      </Pressable>
-
       <Section title="Next 24 hours">
         <OutlookSummary mode={ctx.mode} outlook={outlook} now={ctx.now} band={today?.band} height={140} />
       </Section>
@@ -220,5 +212,4 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingVertical: space.xl },
   heroInner: { alignItems: 'center', gap: space.md },
   heroCopy: { maxWidth: 320 },
-  guideLink: { alignSelf: 'flex-start', marginTop: space.md, paddingVertical: space.xs },
 });

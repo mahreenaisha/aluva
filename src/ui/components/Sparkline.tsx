@@ -57,7 +57,7 @@ export const Sparkline = memo(function Sparkline({
     >
       {geo && (
         <Svg width={width} height={height}>
-          <Path d={geo.d} stroke={t.text} strokeWidth={1.6} fill="none" strokeLinejoin="round" />
+          <Path d={geo.d} stroke={t.accent} strokeWidth={1.6} fill="none" strokeLinejoin="round" />
           {geo.mark && (
             <Circle
               cx={geo.mark.cx}

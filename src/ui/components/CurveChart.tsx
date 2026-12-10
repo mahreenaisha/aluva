@@ -72,7 +72,9 @@ export const CurveChart = memo(function CurveChart({
       ticks.push({ x: x(h), label: formatClock(h) });
     }
 
-    const nowPoint = pts.reduce((best, p) => (Math.abs(p.t - now) < Math.abs(best.t - now) ? p : best));
+    const nowPoint = pts.reduce((best, p) =>
+      Math.abs(p.t - now) < Math.abs(best.t - now) ? p : best,
+    );
     const clampX = (h: number) => Math.min(width - PAD.right, Math.max(PAD.left, x(h)));
     const win = (w: TimeWindow | null | undefined) =>
       w && w.end > t0 && w.start < t1 ? { x0: clampX(w.start), x1: clampX(w.end) } : null;
@@ -110,8 +112,8 @@ export const CurveChart = memo(function CurveChart({
               width={Math.max(1, s.x1 - s.x0)}
               height={4}
               rx={2}
-              fill={t.textTertiary}
-              opacity={0.5}
+              fill={t.accent}
+              opacity={0.45}
             />
           ))}
           {geo.peak && (
@@ -170,7 +172,7 @@ export const CurveChart = memo(function CurveChart({
               strokeWidth={1}
             />
           ))}
-          <Path d={geo.line} stroke={t.text} strokeWidth={2} fill="none" strokeLinejoin="round" />
+          <Path d={geo.line} stroke={t.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
           <Line
             x1={geo.nowX}
             x2={geo.nowX}

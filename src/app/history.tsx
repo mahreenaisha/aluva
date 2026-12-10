@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
+import { summarizeHistory } from '@/components/historySummary';
 import { Stat, StatRow } from '@/components/Stat';
-import { dayIndex } from '@/core/clock';
-import { mean } from '@/core/stats';
 import { useApp } from '@/state/appStore';
 import { useRealNow } from '@/state/context';
 import { useSessions, type SessionSummary } from '@/storage/sessionStore';
@@ -12,11 +11,11 @@ import {
   Divider,
   Header,
   Icon,
-  Section,
   Segmented,
   Sparkline,
   Text,
   layout,
+  radius,
   space,
   useTheme,
 } from '@/ui';
@@ -47,7 +46,7 @@ function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
           {s.deep ? ' · 3-min' : ''}
         </Text>
       </View>
-      <Text variant="bodyStrong" tabular>
+      <Text variant="bodyStrong" tabular tone={s.band}>
         {s.score}
       </Text>
       <Icon name="chevron-right" size={18} color={t.textTertiary} />
@@ -64,51 +63,42 @@ export default function History() {
   const index = useSessions((s) => s.index);
   const [range, setRange] = useState<'7' | '30'>('7');
 
-  const { daily, inRange } = useMemo(() => {
-    const days = Number(range);
-    const today = dayIndex(now);
-    const inRange = index.filter(
-      (s) =>
-        s.mode === mode &&
-        today - dayIndex(s.clock) < days &&
-        (demoMode || (s.source !== 'scripted' && s.presetId == null)),
-    );
-    const daily: (number | null)[] = Array.from({ length: days }, () => null);
-    for (const s of [...inRange].reverse()) {
-      const slot = days - 1 - (today - dayIndex(s.clock));
-      if (slot >= 0) daily[slot] = s.score;
-    }
-    return { daily, inRange };
-  }, [index, mode, demoMode, now, range]);
-
-  const scores = inRange.map((s) => s.score);
-  const avg = mean(scores);
-  const reds = inRange.filter((s) => s.band === 'RED').length;
+  const summary = useMemo(
+    () => summarizeHistory(index, mode, now, Number(range), demoMode),
+    [index, mode, demoMode, now, range],
+  );
 
   const header = (
     <View>
       <Segmented options={RANGES} value={range} onChange={setRange} accessibilityLabel="Range" />
-      <View style={styles.summary}>
+      <View style={[styles.card, { backgroundColor: t.surface }]}>
         <StatRow>
-          <Stat label="Average" value={avg == null ? '–' : String(Math.round(avg))} />
-          <Stat label="Checks" value={String(inRange.length)} />
-          <Stat label="Red days" value={String(reds)} />
+          <Stat
+            label="Avg score"
+            value={summary.average == null ? '–' : String(Math.round(summary.average))}
+          />
+          <Stat label="Days" value={String(summary.daysChecked)} />
+          <Stat label="Red days" value={String(summary.redDays)} />
         </StatRow>
+        <Text variant="caption" tone="secondary">
+          Each day counts once, using your latest check. A red day is one that landed in the red.
+        </Text>
+        <Sparkline
+          values={summary.daily}
+          markIndex={summary.markIndex >= 0 ? summary.markIndex : undefined}
+          markColor={summary.markBand ? t.band[summary.markBand] : undefined}
+          height={56}
+          accessibilityLabel={`Daily ${modeLabel(mode).toLowerCase()} scores over ${range} days`}
+        />
       </View>
-      <Sparkline
-        values={daily}
-        markIndex={daily.length - 1}
-        markColor={inRange[0] ? t.band[inRange[0].band] : undefined}
-        height={72}
-        accessibilityLabel={`Daily ${modeLabel(mode).toLowerCase()} scores over ${range} days`}
-      />
-      <Section title={`${modeLabel(mode)} checks`}>
-        {inRange.length === 0 && (
-          <Text variant="body" tone="secondary">
-            No checks in this period yet.
-          </Text>
-        )}
-      </Section>
+      <Text variant="overline" tone="secondary" style={styles.listTitle}>
+        {modeLabel(mode)} checks
+      </Text>
+      {summary.sessions.length === 0 && (
+        <Text variant="body" tone="secondary">
+          No checks in this period yet.
+        </Text>
+      )}
     </View>
   );
 
@@ -116,7 +106,7 @@ export default function History() {
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top }]}>
       <Header title="History" onBack={() => router.back()} />
       <FlatList
-        data={inRange}
+        data={summary.sessions}
         keyExtractor={(s) => s.id}
         renderItem={({ item }) => <SessionRow s={item} now={now} />}
         ItemSeparatorComponent={Divider}
@@ -139,7 +129,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: layout.gutter,
   },
-  summary: { paddingVertical: space.xl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60, paddingVertical: space.sm },
+  card: { marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, gap: space.md },
+  listTitle: { marginTop: space.xl, marginBottom: space.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 60,
+    paddingVertical: space.sm,
+  },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

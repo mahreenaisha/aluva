@@ -13,6 +13,8 @@ export interface Palette {
   hairline: string;
   primary: string;
   onPrimary: string;
+  /** Night blue used for the wordmark, charts, and the score ring. */
+  accent: string;
   stimulus: string;
   testBg: string;
   band: Record<Band, string>;
@@ -21,36 +23,38 @@ export interface Palette {
 
 const light: Palette = {
   scheme: 'light',
-  bg: '#FFFFFF',
-  surface: '#F4F4F5',
-  surfacePressed: '#E8E8EA',
-  text: '#0D0D0D',
-  textSecondary: '#5E5E66',
-  textTertiary: '#9A9AA1',
-  hairline: '#E4E4E7',
-  primary: '#0D0D0D',
-  onPrimary: '#FFFFFF',
+  bg: '#F6F3EE',
+  surface: '#EBE6DE',
+  surfacePressed: '#E0D9CE',
+  text: '#1E1A16',
+  textSecondary: '#6A6158',
+  textTertiary: '#9A8F84',
+  hairline: '#DDD4C8',
+  primary: '#243044',
+  onPrimary: '#F6F3EE',
+  accent: '#3D5A80',
   stimulus: '#0D0D0D',
   testBg: '#FFFFFF',
-  band: { GREEN: '#2F7D53', AMBER: '#A86A12', RED: '#B23B30' },
-  bandTint: { GREEN: '#EAF4EE', AMBER: '#F8F0E3', RED: '#F8E9E7' },
+  band: { GREEN: '#2F7A56', AMBER: '#A56B1F', RED: '#B23B30' },
+  bandTint: { GREEN: '#E5F0E8', AMBER: '#F6EDDC', RED: '#F6E6E2' },
 };
 
 const dark: Palette = {
   scheme: 'dark',
-  bg: '#000000',
-  surface: '#141416',
-  surfacePressed: '#1F1F22',
-  text: '#EDEDED',
-  textSecondary: '#A3A3AA',
-  textTertiary: '#6B6B72',
-  hairline: '#26262A',
-  primary: '#EDEDED',
-  onPrimary: '#000000',
+  bg: '#10141C',
+  surface: '#1A2030',
+  surfacePressed: '#242B3C',
+  text: '#EDE6DA',
+  textSecondary: '#B3AA9E',
+  textTertiary: '#7A736A',
+  hairline: '#2C3344',
+  primary: '#E4D3B0',
+  onPrimary: '#1A160F',
+  accent: '#9BB4D8',
   stimulus: '#0D0D0D',
   testBg: '#FFFFFF',
-  band: { GREEN: '#62B786', AMBER: '#D9A54C', RED: '#E0705F' },
-  bandTint: { GREEN: '#10231A', AMBER: '#2A2010', RED: '#2C1512' },
+  band: { GREEN: '#7DCAA0', AMBER: '#E2B15A', RED: '#E07A6A' },
+  bandTint: { GREEN: '#15241C', AMBER: '#2A2214', RED: '#2C1816' },
 };
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;

@@ -20,7 +20,7 @@ const SHARED = [
 
 const CHART = {
   title: 'The graph',
-  body: 'Higher means fresher. The dot is right now. The two dashed lines are 50 and 75: below 50 is a rough patch, above 75 is a good one. The grey bar along the bottom is sleep. The times underneath are the clock.',
+  body: 'Higher means fresher. The dot is right now. The two dashed lines are 50 and 75: below 50 is a rough patch, above 75 is a good one. The bar along the bottom is sleep. The times underneath are the clock.',
 } as const;
 
 const ATHLETE = [

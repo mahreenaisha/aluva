@@ -21,7 +21,7 @@ export interface ScoreDialProps {
   accessibilityLabel?: string;
 }
 
-/** 270° ring with the score centred. Monochrome by design; band colour lives on the badge. */
+/** 270° ring with the score centred. The ring uses the night accent; band colour lives on the badge. */
 export const ScoreDial = memo(function ScoreDial({
   score,
   size = 220,
@@ -36,11 +36,13 @@ export const ScoreDial = memo(function ScoreDial({
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.set(withTiming((score ?? 0) / 100, {
-      duration: 700,
-      easing: Easing.out(Easing.cubic),
-      reduceMotion: ReduceMotion.System,
-    }));
+    progress.set(
+      withTiming((score ?? 0) / 100, {
+        duration: 700,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
   }, [score, progress]);
 
   const animatedProps = useAnimatedProps(() => ({
@@ -52,7 +54,9 @@ export const ScoreDial = memo(function ScoreDial({
       style={{ width: size, height: size }}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel ?? (score == null ? 'No score yet' : `Score ${score} of 100`)}
+      accessibilityLabel={
+        accessibilityLabel ?? (score == null ? 'No score yet' : `Score ${score} of 100`)
+      }
     >
       <Svg width={size} height={size} style={styles.rotate}>
         <Circle
@@ -70,7 +74,7 @@ export const ScoreDial = memo(function ScoreDial({
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={t.primary}
+            stroke={t.accent}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${arc} ${circumference}`}

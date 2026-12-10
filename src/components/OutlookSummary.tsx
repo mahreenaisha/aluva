@@ -57,7 +57,7 @@ export const OutlookSummary = memo(function OutlookSummary({
         </Text>
       )}
       <Text variant="caption" tone="tertiary">
-        Higher is fresher. The dot is now. Grey is sleep.
+        Higher is fresher. The dot is now. The bar along the bottom is sleep.
       </Text>
     </View>
   );

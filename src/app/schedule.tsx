@@ -273,6 +273,7 @@ function replaceAt<T>(list: readonly T[], i: number, value: T): T[] {
 
 export default function ScheduleScreen() {
   const mode = useApp((s) => s.mode);
+  const demoMode = useApp((s) => s.demoMode);
   const draft = useApp((s) => s.drafts[s.mode]);
   const setDraft = useApp((s) => s.setDraft);
   const activatePreset = useApp((s) => s.activatePreset);
@@ -471,7 +472,7 @@ export default function ScheduleScreen() {
           </Text>
           <View style={styles.sheetActions}>
             <Button label={isNew ? 'Add sleep' : 'Save changes'} onPress={saveModal} disabled={!valid} />
-            {!isNew && draft.sleeps.length > 1 && (
+            {!isNew && (
               <Button label="Remove sleep" variant="ghost" onPress={removeModalEntry} />
             )}
           </View>
@@ -605,7 +606,7 @@ export default function ScheduleScreen() {
         mode={mode}
       />
 
-      {mode === 'duty' && (
+      {mode === 'duty' && demoMode && (
         <Section title="Templates">
           {templatesLocked ? (
             <Text variant="caption" tone="secondary">

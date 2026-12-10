@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local research scratch
+.research/
+.doc-*.md
+.expo-llms.txt

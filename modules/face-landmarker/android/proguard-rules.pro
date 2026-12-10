@@ -1,0 +1,3 @@
+-keep class com.google.mediapipe.** { *; }
+-keep class com.margelo.nitro.aluva.facelandmarker.** { *; }
+-dontwarn com.google.mediapipe.proto.**

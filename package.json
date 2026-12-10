@@ -1,22 +1,60 @@
 {
-  "name": "scaffold-tmp",
-  "version": "1.0.0",
-  "main": "index.ts",
+  "name": "aluva",
+  "version": "0.1.0",
+  "main": "expo-router/entry",
+  "private": true,
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "codegen:native": "npm --prefix modules/face-landmarker run specs",
+    "build:preview": "npx eas-cli@latest build --profile preview --platform android",
+    "build:dev": "npx eas-cli@latest build --profile development --platform android"
+  },
   "dependencies": {
+    "@aluva/face-landmarker": "file:./modules/face-landmarker",
     "expo": "~58.1.2",
+    "expo-brightness": "~58.0.3",
+    "expo-build-properties": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
+    "expo-device": "~58.0.5",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-keep-awake": "~58.0.4",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.0.35",
     "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
-    "react-native": "0.88.2"
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-mmkv": "^4.3.2",
+    "react-native-nitro-image": "^0.15.2",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-vision-camera": "^5.2.5",
+    "react-native-vision-camera-worklets": "^5.2.5",
+    "react-native-worklets": "0.13.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "@types/react": "~19.3.0",
-    "typescript": "~6.0.3"
-  },
-  "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
-  },
-  "private": true
+    "eslint": "^10.16.0",
+    "eslint-config-expo": "^58.0.4",
+    "nitrogen": "^0.37.2",
+    "prettier": "^3.6.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
 }

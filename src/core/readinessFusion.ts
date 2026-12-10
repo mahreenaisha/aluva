@@ -1,0 +1,69 @@
+import { PARAMS } from './params';
+import { clampScore } from './stats';
+import type { Band, FusionResult, Mode, OcularResult, OverrideReason, PvtResult } from './types';
+
+export function bandFor(score: number): Band {
+  const { green, amber } = PARAMS.fusion.bands;
+  return score >= green ? 'GREEN' : score >= amber ? 'AMBER' : 'RED';
+}
+
+export interface FusionInput {
+  mode: Mode;
+  scheduleScore: number;
+  pvt: PvtResult;
+  ocular: OcularResult | null;
+}
+
+export function fuseReadiness({ mode, scheduleScore, pvt, ocular }: FusionInput): FusionResult {
+  const F = PARAMS.fusion;
+  const wCam = ocular?.wCam ?? 0;
+  const cameraTrusted = ocular != null && wCam >= F.camConfidenceMin;
+
+  const weights = cameraTrusted
+    ? { ...F.withCamera }
+    : { schedule: F.withoutCamera.schedule, pvt: F.withoutCamera.pvt, ocular: 0 };
+  let score = clampScore(
+    weights.schedule * scheduleScore +
+      weights.pvt * pvt.score +
+      weights.ocular * (cameraTrusted ? ocular!.score : 0),
+  );
+  let band = bandFor(score);
+
+  // Hard safety overrides: acute CNS failure downgrades regardless of the average.
+  const overrides: OverrideReason[] = [];
+  if (cameraTrusted && ocular!.microsleeps >= F.hardRed.microsleeps) overrides.push('microsleep');
+  if (cameraTrusted && ocular!.perclos >= F.hardRed.perclos) overrides.push('perclos');
+  if (pvt.lapses >= F.hardRed.lapses) overrides.push('lapses');
+  if (overrides.length > 0) {
+    band = 'RED';
+    score = Math.min(score, F.bands.amber - 1);
+  }
+
+  // Duty mode needs camera evidence (and a live face) to clear someone as FIT.
+  let dutyCapped = false;
+  let dutyCapReason: FusionResult['dutyCapReason'];
+  if (mode === 'duty' && band === 'GREEN') {
+    if (!cameraTrusted) dutyCapReason = 'camera';
+    else if (ocular!.liveness === 'failed') dutyCapReason = 'liveness';
+    if (dutyCapReason) {
+      dutyCapped = true;
+      band = 'AMBER';
+      score = Math.min(score, F.bands.green - 1);
+    }
+  }
+
+  return {
+    score: Math.round(score),
+    band,
+    subScores: {
+      schedule: Math.round(scheduleScore),
+      pvt: Math.round(pvt.score),
+      ocular: ocular ? Math.round(ocular.score) : null,
+    },
+    weights,
+    cameraTrusted,
+    overrides,
+    dutyCapped,
+    dutyCapReason,
+  };
+}

@@ -1,0 +1,48 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { useTheme } from '@/ui/theme';
+
+export default function RootLayout() {
+  const t = useTheme();
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(t.bg).catch(() => undefined);
+  }, [t.bg]);
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <StatusBar style="auto" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: t.bg },
+            animation: 'slide_from_right',
+            animationDuration: 220,
+          }}
+        >
+          <Stack.Screen name="index" options={{ animation: 'fade' }} />
+          <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen
+            name="check/run"
+            options={{
+              animation: 'fade',
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: t.testBg },
+              orientation: 'portrait',
+            }}
+          />
+          <Stack.Screen name="result/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+        </Stack>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

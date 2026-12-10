@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assessSchedule,
+  buildTrace,
+  circadian,
+  isNightLeg,
+  loadAt,
+  sleepDebt,
+  sleepInertia,
+  sleepQuality,
+} from '../circadianEngine';
+import { findMicrosleepRiskWindow, findPeakWindow } from '../peakWindow';
+import type { Schedule, SleepEpisode } from '../types';
+
+const D = 1000;
+const at = (day: number, h: number) => (D + day) * 24 + h;
+const night = (day: number, bed = 23, wake = 7): SleepEpisode => ({
+  start: at(day, bed),
+  end: bed > wake ? at(day + 1, wake) : at(day, wake),
+});
+
+const rested: Schedule = {
+  sleeps: [night(-3), night(-2), night(-1)],
+  trainings: [],
+  duties: [],
+  plannedBedtime: at(0, 23),
+};
+
+/** Two night turns with 7 h daytime sleeps, then the third night turn. */
+const pilot: Schedule = {
+  sleeps: [
+    night(-3),
+    { start: at(-2, 16), end: at(-2, 18) },
+    { start: at(-1, 8), end: at(-1, 15) },
+    { start: at(0, 8), end: at(0, 15) },
+  ],
+  trainings: [],
+  duties: [
+    { signOn: at(-2, 22), signOff: at(-1, 6) },
+    { signOn: at(-1, 22), signOff: at(0, 6) },
+    { signOn: at(0, 22), signOff: at(1, 6) },
+  ],
+};
+
+describe('circadian primitives', () => {
+  it('sleep quality peaks at 03:00 and bottoms at 15:00', () => {
+    expect(sleepQuality(at(0, 3))).toBeCloseTo(1.0, 5);
+    expect(sleepQuality(at(0, 15))).toBeCloseTo(0.65, 5);
+  });
+
+  it('circadian alertness is high in the evening and lowest in the early morning', () => {
+    expect(circadian(at(0, 18))).toBeGreaterThan(5);
+    expect(circadian(at(0, 4))).toBeLessThan(-9);
+    expect(circadian(at(0, 4))).toBeLessThan(circadian(at(0, 10)));
+  });
+
+  it('sleep inertia dissipates within ~90 minutes', () => {
+    expect(sleepInertia(0)).toBeCloseTo(15);
+    expect(sleepInertia(1.5)).toBeLessThan(1);
+    expect(sleepInertia(null)).toBe(0);
+  });
+
+  it('classifies night turns by overlap with 00:00-06:00', () => {
+    expect(isNightLeg({ signOn: at(0, 22), signOff: at(1, 6) })).toBe(true);
+    expect(isNightLeg({ signOn: at(0, 8), signOff: at(0, 16) })).toBe(false);
+  });
+
+  it('normalises training load and caps it at 1', () => {
+    const s: Schedule = { sleeps: [], trainings: [{ at: at(0, 18), rpe: 9, durationMin: 90 }], duties: [] };
+    expect(loadAt(s, at(0, 20))).toBe(1);
+    expect(loadAt(s, at(1, 19))).toBe(0);
+  });
+});
+
+describe('schedule readiness', () => {
+  it('rested sleeper at 10:00 scores GREEN on schedule alone', () => {
+    const a = assessSchedule(rested, at(0, 10));
+    expect(a.score).toBeGreaterThanOrEqual(75);
+    expect(a.debt).toBe(0);
+  });
+
+  it('three nights of 8 h aligned sleep restore the reservoir to ~90+', () => {
+    const trace = buildTrace(rested, at(0, 10));
+    expect(trace.reservoirAt(at(0, 7))).toBeGreaterThan(88);
+  });
+
+  it('restricted sleep builds chronic debt', () => {
+    const restricted: Schedule = {
+      sleeps: [night(-3, 0.5, 6), night(-2, 0.5, 6), night(-1, 0.5, 6), night(0, 0.5, 6)],
+      trainings: [],
+      duties: [],
+    };
+    const t = at(0, 17);
+    const trace = buildTrace(restricted, t);
+    expect(sleepDebt(trace.sleeps, t, trace.historyStart)).toBeGreaterThan(7);
+  });
+
+  it('loco pilot on the 3rd night at 03:00 is low despite legal 16 h rest', () => {
+    const night3 = at(1, 3);
+    const night1 = at(-1, 3);
+    const s3 = buildTrace(pilot, night3).scoreAt(night3);
+    const s1 = buildTrace(pilot, night1).scoreAt(night1);
+    expect(s3).toBeLessThan(50);
+    expect(s3).toBeLessThan(s1);
+  });
+
+  it('produces a 24 h curve with sleep marked', () => {
+    const a = assessSchedule(rested, at(0, 10));
+    expect(a.curve.length).toBe(97);
+    expect(a.curve.some((p) => p.asleep)).toBe(true);
+  });
+});
+
+describe('windows', () => {
+  it('peak training window falls in the late afternoon for a 07:00 waker', () => {
+    const now = at(0, 9);
+    const w = findPeakWindow(buildTrace(rested, now), now)!;
+    expect(w.meetsFloor).toBe(true);
+    const startH = w.start % 24;
+    expect(startH).toBeGreaterThanOrEqual(15);
+    expect(w.end % 24).toBeLessThanOrEqual(20);
+    expect(w.end - w.start).toBeCloseTo(2.5);
+  });
+
+  it('peak window starts now when already in the peak phase', () => {
+    const now = at(0, 16.5);
+    const w = findPeakWindow(buildTrace(rested, now), now)!;
+    expect(w.start).toBeCloseTo(now);
+  });
+
+  it('flags the early-morning hours of a night turn as high microsleep risk', () => {
+    const now = at(0, 21.75);
+    const w = findMicrosleepRiskWindow(buildTrace(pilot, now), pilot.duties, now)!;
+    expect(w.level).toBe('high');
+    const h = w.start % 24;
+    expect(h >= 1 && h <= 6).toBe(true);
+  });
+});

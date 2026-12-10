@@ -1,0 +1,30 @@
+{
+  "name": "@aluva/face-landmarker",
+  "version": "0.1.0",
+  "description": "MediaPipe Face Landmarker as a VisionCamera v5 frame processor plugin, returning a compact landmark payload.",
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "private": true,
+  "license": "MIT",
+  "author": "Aluva",
+  "homepage": "https://github.com/aluva/aluva",
+  "files": [
+    "src",
+    "assets",
+    "android",
+    "ios",
+    "nitrogen",
+    "nitro.json",
+    "react-native.config.js",
+    "*.podspec"
+  ],
+  "scripts": {
+    "specs": "nitrogen --logLevel=\"debug\""
+  },
+  "peerDependencies": {
+    "react-native": "*",
+    "react-native-nitro-modules": "*",
+    "react-native-vision-camera": "*"
+  }
+}

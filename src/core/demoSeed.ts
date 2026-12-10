@@ -121,20 +121,25 @@ const night = (day: number, bed: number, wake: number) => ({
   end: (bed > wake ? day + 1 : day) * 24 + wake,
 });
 
+const wrapHalfHour = (h: number) => (Math.round(h * 2) / 2 + 24) % 24;
+
 function buildAthleteDraft(now: LocalHours, nowMs: number): ScheduleDraft {
   const h = hourOfDay(now);
   const sleeps =
     h >= 7.5
       ? [
-          { day: -2, bed: 23.25, wake: 7.25 },
-          { day: -1, bed: 23, wake: 7 },
-          { day: 0, bed: 23, wake: 7 },
+          { day: -2, bed: 23, wake: 7.25 },
+          { day: -1, bed: 23, wake: 7.25 },
+          { day: 0, bed: 22.75, wake: 7.25 },
         ]
       : [
-          { day: -3, bed: 23, wake: 7 },
-          { day: -2, bed: 23.25, wake: 7.25 },
-          { day: -1, bed: 23, wake: 7 },
+          { day: -3, bed: 23, wake: 7.25 },
+          { day: -2, bed: 23, wake: 7.25 },
+          { day: -1, bed: 23, wake: 7.25 },
+          { day: -1, bed: 18, wake: 21 },
         ];
+  // Keep a clear sleep + morning/afternoon peak wave inside the 24 h curve [now-6, now+18].
+  const plannedBedtime = h >= 8 && h < 17 ? 23 : wrapHalfHour(h + 0.5);
   return materializeDraft(
     {
       sleeps,
@@ -143,7 +148,7 @@ function buildAthleteDraft(now: LocalHours, nowMs: number): ScheduleDraft {
         { day: -1, at: 17.5, rpe: 5, durationMin: 45 },
       ],
       duties: [],
-      plannedBedtime: 23,
+      plannedBedtime,
     },
     now,
     nowMs,
@@ -157,26 +162,39 @@ function buildDutyDraft(now: LocalHours, nowMs: number): ScheduleDraft {
     h >= 15
       ? [
           { day: -2, bed: 23, wake: 7 },
-          { day: -1, bed: 8, wake: 14.5 },
-          { day: 0, bed: 8.5, wake: 14.5 },
+          { day: -1, bed: 10, wake: 16.5 },
+          { day: 0, bed: 8, wake: 14.5 },
         ]
       : [
           { day: -3, bed: 23, wake: 7 },
-          { day: -2, bed: 8, wake: 14.5 },
-          { day: -1, bed: 8.5, wake: 14.5 },
+          { day: -2, bed: 10, wake: 16.5 },
+          { day: -1, bed: 13.5, wake: 21 },
         ];
-  const upcomingStart = h < 14 ? Math.min(20, Math.ceil(h + 3)) : 22;
-  const upcomingEnd = (upcomingStart + 8) % 24;
+
+  const startH = h + 2;
+  const upcomingDay = startH >= 24 ? 1 : 0;
+  const upcomingStart = wrapHalfHour(startH);
+  const upcomingEnd = wrapHalfHour(upcomingStart + 8);
+
+  const duties =
+    h < 6
+      ? [
+          { day: -2, signOn: 21, signOff: 5, label: 'Turn 402' },
+          { day: -1, signOn: 22, signOff: 6, label: 'Turn 404' },
+        ]
+      : [
+          { day: -2, signOn: 21, signOff: 5, label: 'Turn 402' },
+          { day: upcomingDay, signOn: upcomingStart, signOff: upcomingEnd, label: 'Turn 404' },
+        ];
+
+  const plannedBedtime = h < 6 ? 7 : wrapHalfHour(upcomingEnd + 1);
+
   return materializeDraft(
     {
       sleeps,
       trainings: [],
-      duties: [
-        { day: -2, signOn: 21, signOff: 5, label: 'Turn 402' },
-        { day: -1, signOn: 22, signOff: 6, label: 'Turn 404' },
-        { day: 0, signOn: upcomingStart, signOff: upcomingEnd, label: 'Turn 406' },
-      ],
-      plannedBedtime: 23.5,
+      duties,
+      plannedBedtime,
     },
     now,
     nowMs,

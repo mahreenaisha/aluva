@@ -316,7 +316,7 @@ describe('mmkv helpers, baselineStore, sessionStore, finalizeSession, and demoDa
     setDemoData(true, NOW, 1_700_000_000_000);
     expect(useApp.getState().demoData).toBe(true);
     expect(useApp.getState().drafts.athlete.sleeps.length).toBeGreaterThanOrEqual(3);
-    expect(useApp.getState().drafts.duty.duties.length).toBeGreaterThanOrEqual(3);
+    expect(useApp.getState().drafts.duty.duties.length).toBeGreaterThanOrEqual(2);
     expect(useSessions.getState().index).toHaveLength(12);
     expect(loadSession('user-real-1')).toBeNull();
 

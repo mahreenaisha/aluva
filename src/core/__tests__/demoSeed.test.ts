@@ -7,10 +7,11 @@ import { draftToSchedule } from '@/core/scheduleDraft';
 
 describe('buildDemoSeed', () => {
   it.each([
-    ['early morning', 20_400 * 24 + 2.5],
-    ['afternoon', 20_400 * 24 + 16.5],
-    ['late evening', 20_400 * 24 + 22.5],
-  ])('builds valid Athlete and Duty schedules and 6-day history at %s', (_label, now) => {
+    ['late night (03:00)', 20_400 * 24 + 3],
+    ['morning (09:00)', 20_400 * 24 + 9],
+    ['afternoon (15:30)', 20_400 * 24 + 15.5],
+    ['evening (20:30)', 20_400 * 24 + 20.5],
+  ])('builds clear Athlete Peak and Duty Risk curves inside the 24h chart at %s', (_label, now) => {
     const today = dayIndex(now);
     const seed = buildDemoSeed(now, 1_700_000_000_000);
 
@@ -24,6 +25,20 @@ describe('buildDemoSeed', () => {
     const dutyOutlook = scheduleOutlook('duty', dutySchedule, now);
     expect(athleteOutlook.assessment.score).not.toBeNull();
     expect(dutyOutlook.assessment.score).not.toBeNull();
+
+    // Visible Peak & Risk windows on the [now-6, now+18] chart.
+    expect(athleteOutlook.peakWindow).not.toBeNull();
+    expect(athleteOutlook.peakWindow!.meetsFloor).toBe(true);
+    expect(athleteOutlook.peakWindow!.start).toBeLessThan(now + 18);
+
+    expect(dutyOutlook.riskWindow).not.toBeNull();
+    expect(dutyOutlook.riskWindow!.start).toBeLessThan(now + 18);
+
+    // Dynamic range across the curve so neither screen shows a flat line.
+    const athScores = athleteOutlook.assessment.curve.map((p) => p.score);
+    const dutyScores = dutyOutlook.assessment.curve.map((p) => p.score);
+    expect(Math.max(...athScores) - Math.min(...athScores)).toBeGreaterThan(20);
+    expect(Math.max(...dutyScores) - Math.min(...dutyScores)).toBeGreaterThan(15);
 
     const athSessions = seed.sessions.filter((s) => s.mode === 'athlete');
     const dutySessions = seed.sessions.filter((s) => s.mode === 'duty');

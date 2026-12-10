@@ -3,7 +3,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { toLocalHours } from '@/core/clock';
 import type { PresetId } from '@/core/demoPresets';
-import { defaultDraft, materializeDraft, type ScheduleDraft } from '@/core/scheduleDraft';
+import {
+  emptyDraft,
+  isUntouchedDefaultDraft,
+  materializeDraft,
+  type ScheduleDraft,
+} from '@/core/scheduleDraft';
 import type { Mode } from '@/core/types';
 import { zustandStorage } from '@/storage/mmkv';
 import type { Tier } from '@/vision/deviceTier';
@@ -38,12 +43,10 @@ export interface AppState {
   resetAll: () => void;
 }
 
-function freshDrafts() {
-  const now = toLocalHours(new Date());
-  const nowMs = Date.now();
+function freshDrafts(): Record<Mode, ScheduleDraft> {
   return {
-    athlete: materializeDraft(defaultDraft('athlete'), now, nowMs, true),
-    duty: materializeDraft(defaultDraft('duty'), now, nowMs, true),
+    athlete: emptyDraft(),
+    duty: emptyDraft(),
   };
 }
 
@@ -77,26 +80,26 @@ export const useApp = create<AppState>()(
     }),
     {
       name: 'app',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
         if (!persisted || typeof persisted !== 'object') return persisted;
         const p = persisted as Partial<AppState>;
-        if (version < 2 && p.drafts) {
+        if (!p.drafts) return persisted;
+
+        let athlete = p.drafts.athlete ?? emptyDraft();
+        let duty = p.drafts.duty ?? emptyDraft();
+
+        if (version < 2) {
           const now = toLocalHours(new Date());
           const nowMs = Date.now();
-          return {
-            ...p,
-            drafts: {
-              athlete: p.drafts.athlete
-                ? materializeDraft(p.drafts.athlete, now, nowMs, true)
-                : materializeDraft(defaultDraft('athlete'), now, nowMs, true),
-              duty: p.drafts.duty
-                ? materializeDraft(p.drafts.duty, now, nowMs, true)
-                : materializeDraft(defaultDraft('duty'), now, nowMs, true),
-            },
-          };
+          if (p.drafts.athlete) athlete = materializeDraft(p.drafts.athlete, now, nowMs, true);
+          if (p.drafts.duty) duty = materializeDraft(p.drafts.duty, now, nowMs, true);
         }
-        return persisted;
+        if (version < 3) {
+          if (isUntouchedDefaultDraft(athlete)) athlete = emptyDraft();
+          if (isUntouchedDefaultDraft(duty)) duty = emptyDraft();
+        }
+        return { ...p, drafts: { athlete, duty } };
       },
       storage: createJSONStorage(() => zustandStorage),
       partialize: ({

@@ -12,6 +12,7 @@ import {
   defaultNewSleep,
   defaultNewTraining,
   dutyHours,
+  emptyDraft,
   entryDayOffset,
   entryEndHour,
   entryLockState,
@@ -626,6 +627,14 @@ export default function ScheduleScreen() {
                 style={styles.flex}
                 onPress={() => setDraft(mode, materializeDraft(dayTurnTemplate(), now, nowMs, true))}
               />
+              {(draft.sleeps.length > 0 || draft.duties.length > 0) && (
+                <Button
+                  label="Clear"
+                  variant="ghost"
+                  size="md"
+                  onPress={() => setDraft(mode, emptyDraft())}
+                />
+              )}
             </View>
           )}
         </Section>
@@ -633,7 +642,13 @@ export default function ScheduleScreen() {
 
       {mode === 'duty' && (
         <Section title="Duty legs">
-          <Divider />
+          {sortedDuties.length === 0 ? (
+            <Text variant="caption" tone="secondary">
+              No duty legs scheduled yet.
+            </Text>
+          ) : (
+            <Divider />
+          )}
           {sortedDuties.map(({ d, i, end }) => {
             const lock = entryLockState('duty', d, now, nowMs);
             const offset = entryDayOffset(d, today);
@@ -675,7 +690,13 @@ export default function ScheduleScreen() {
       )}
 
       <Section title="Sleep, last 72 hours">
-        <Divider />
+        {sortedSleeps.length === 0 ? (
+          <Text variant="caption" tone="secondary">
+            No sleep logged yet. Add recent nights for an accurate readiness curve.
+          </Text>
+        ) : (
+          <Divider />
+        )}
         {sortedSleeps.map(({ s, i }) => {
           const lock = entryLockState('sleep', s, now, nowMs);
           const offset = entryDayOffset(s, today);

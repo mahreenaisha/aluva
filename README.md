@@ -5,8 +5,8 @@
 <h1 align="center">Aluva</h1>
 
 <p align="center">
-  <strong>A 60-second CNS readiness check that runs entirely on your phone.</strong><br />
-  Sleep and training load + reaction time + on-device eye telemetry → a graded verdict.
+  <strong>A 60-second or 3-minute CNS readiness check that runs entirely on your phone.</strong><br />
+  Sleep, training, and duty load + reaction time + on-device eye telemetry → a graded verdict.
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="iOS 16+" src="https://img.shields.io/badge/iOS-16%2B-000000?style=flat-square&logo=apple&logoColor=white">
   <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo_SDK-58-000020?style=flat-square&logo=expo&logoColor=white">
-  <img alt="99 tests passing" src="https://img.shields.io/badge/tests-99_passing-2ea043?style=flat-square">
+  <img alt="100 tests passing" src="https://img.shields.io/badge/tests-100_passing-2ea043?style=flat-square">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 </p>
 
@@ -63,9 +63,9 @@ https://github.com/user-attachments/assets/2fecaa22-f0f4-4543-8b18-c7899b743887
 | Mode | Verdicts | Beyond the verdict |
 | --- | --- | --- |
 | **Athlete** | **Push heavy** (green) · **Technique only** (amber) · **Deload** (red) | 2.5-hour peak training window in the next 24 h |
-| **Duty** (pilots, drivers, shift crews) | **Fit** (green) · **Caution** (amber) · **Unfit** (red) | Hour of highest microsleep risk |
+| **Duty** (pilots, drivers, shift crews) | **Fit for duty** (green) · **Caution** (amber) · **Unfit for duty** (red) | Hour of highest microsleep risk |
 
-Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every constant lives in [`src/core/params.ts`](src/core/params.ts) and is pinned by tests.
+Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every scoring constant lives in [`src/core/params.ts`](src/core/params.ts) and is pinned by tests.
 
 ---
 
@@ -82,8 +82,8 @@ Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every constant lives i
       <sub><b>Face check</b></sub>
     </td>
     <td align="center" width="25%" valign="bottom">
-      <img src="website/media/sleep-training.jpg" width="140" alt="Sleep and training over the last 72 hours, with editable and locked entries" /><br />
-      <sub><b>Sleep and training</b></sub>
+      <img src="website/media/sleep-training.jpg" width="140" alt="Schedule tab with sleep and training over the last 72 hours, editable and locked entries" /><br />
+      <sub><b>Schedule</b></sub>
     </td>
     <td align="center" width="25%" valign="bottom">
       <img src="website/media/history.jpg" width="140" alt="Seven-day history chart and athlete check log" /><br />
@@ -192,7 +192,7 @@ The scoring engine is deliberately isolated from React Native:
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| Screens | `src/app` | Expo Router routes: Home/Schedule/History tabs plus check, result, settings |
+| Screens | `src/app` | Expo Router routes: Home/Schedule/History tabs plus onboarding, check, result, settings |
 | Test runner | `src/runner` | Reanimated worklet state machine, framing overlay, finalisation |
 | Vision | `src/vision` | Camera session, MediaPipe bridge, tier benchmark, telemetry accumulation |
 | Core | `src/core` | Pure TypeScript: circadian/load model, PVT and ocular analysers, fusion, validation |
@@ -209,7 +209,7 @@ The scoring engine is deliberately isolated from React Native:
 
 **Requirements**
 
-- Node.js 20 or newer (developed on Node 24)
+- Node.js 20 or newer (developed on Node 25)
 - npm (the repo uses `package-lock.json`)
 - An [Expo account](https://expo.dev/signup) for EAS cloud builds, or Android Studio / Xcode for local native builds
 - Android 9.0 (API 28) or newer, or iOS 16 or newer
@@ -284,11 +284,13 @@ Enabling the toggle snapshots your drafts and exports the full session log to a 
 | Production (Play) | `npx eas-cli@latest build -p android --profile production` | Android App Bundle (`.aab`) |
 | Local release | `./gradlew assembleRelease` | APK signed with the local config |
 
-**Artifact size.** The universal release APK contains `arm64-v8a` and `armeabi-v7a` native libraries (~99 MB). The production profile builds an AAB, so Play delivers a per-ABI split (~66 MB on a 64-bit phone). Local `assembleRelease` uses the debug signing config; distribution builds go through EAS and Play App Signing.
+**Artifact size.** The universal release APK contains `arm64-v8a` and `armeabi-v7a` native libraries (104 MB download, ~99 MiB). The production profile builds an AAB, so Play can deliver a per-ABI split (~66 MB on a 64-bit phone). The current public sideload APK is built locally with `assembleRelease` and signed with the debug key; the EAS production profile is ready for Play App Signing but no Play build has shipped.
 
 ### Website
 
 [`website/`](website) is a static landing page deployed to GitHub Pages by [`.github/workflows/pages.yml`](https://github.com/mahreenaisha/aluva/blob/main/.github/workflows/pages.yml). Every push to `main` that changes `website/**` redeploys it, and the workflow can also be dispatched manually from the Actions tab. The download buttons point at the newest GitHub Release asset named `aluva.apk`, so publishing a release updates the download without touching the page.
+
+To publish a sideload build, bump the version in `package.json` and `app.config.ts`, build the local release APK, then create a GitHub Release tagged `v<version>` with the APK attached as `aluva.apk`. The `/releases/latest/download/aluva.apk` links resolve to the newest release, so no website deploy is needed.
 
 Pages must be enabled once with **Settings → Pages → Build and deployment → Source: GitHub Actions**. That step needs repository admin access; the workflow's `GITHUB_TOKEN` cannot create the Pages site itself.
 
@@ -378,7 +380,7 @@ The tracker is a [Nitro](https://nitro.margelo.com/) hybrid object that VisionCa
   npm run build:dev   # or npm run android
   ```
 
-On the first camera check, Aluva benchmarks landmark latency over 24 frames:
+On the first camera check, Aluva benchmarks landmark latency over 40 frames:
 
 | Tier | Camera configuration | Used for |
 | --- | --- | --- |
@@ -397,7 +399,7 @@ If inference slows mid-test (thermal throttling), the session steps down instead
 npm run check   # typecheck + lint + Vitest
 ```
 
-**99 tests across 28 files**, covering:
+**100 tests across 11 files**, covering:
 
 - the circadian/load model, PVT and ocular analysers, fusion guardrails, and schedule validation;
 - device-tier classification and step-down behavior;
@@ -437,7 +439,7 @@ Run `npx expo-doctor`.
 ## Privacy
 
 - Camera frames are analysed in memory and discarded immediately; no video or photos are written to disk.
-- Release Android builds block `INTERNET`, `RECORD_AUDIO`, and `SYSTEM_ALERT_WINDOW` in `app.config.ts`.
+- Release Android builds block `INTERNET`, `RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, and `WRITE_SETTINGS` in `app.config.ts`.
 - Sessions, baselines, face signatures, and schedule logs stay in local MMKV storage. **Settings → Delete all data** wipes everything.
 - There is no account, analytics SDK, or backend.
 

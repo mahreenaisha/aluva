@@ -19,19 +19,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     deploymentTarget: '16.0',
     infoPlist: {
       NSCameraUsageDescription:
-        'Aluva measures eyelid and gaze movement on-device during the 60-second check. No video is stored or sent anywhere.',
+        'Aluva measures eyelid and gaze movement on-device during the 60-second check. No video is stored or sent. A five-number face-geometry profile stays on-device for Duty identity.',
     },
   },
   android: {
     package: IS_DEV ? 'app.aluva.readiness.dev' : 'app.aluva.readiness',
+    versionCode: 2,
     permissions: ['android.permission.CAMERA'],
     // Release builds never touch the network; dev builds need it to reach Metro.
+    // Brightness only overrides the window, so WRITE_SETTINGS is not needed.
     blockedPermissions: IS_DEV
-      ? ['android.permission.RECORD_AUDIO']
+      ? ['android.permission.RECORD_AUDIO', 'android.permission.WRITE_SETTINGS']
       : [
           'android.permission.RECORD_AUDIO',
           'android.permission.INTERNET',
           'android.permission.SYSTEM_ALERT_WINDOW',
+          'android.permission.WRITE_SETTINGS',
         ],
     adaptiveIcon: {
       backgroundColor: '#141414',

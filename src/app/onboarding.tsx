@@ -128,6 +128,7 @@ export default function Onboarding() {
         <View style={styles.points}>
           <Point icon="camera" text="The front camera measures blinks, eye closure and head position, on device, in real time." />
           <Point icon="camera-off" text="Frames are analysed and discarded immediately. Nothing is recorded or uploaded." />
+          <Point icon="lock" text="A five-number face-geometry profile stays on this phone for Duty identity. No photo is stored." />
           <Point icon="info" text="Aluva is a screening aid, not a medical device. Follow your operator's fatigue rules." />
         </View>
       </>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { useCameraPermission } from 'react-native-vision-camera';
 
 import { newRunEntry } from '@/runner/openResult';
@@ -58,11 +58,23 @@ export default function PreCheck() {
 
   const onCameraChoice = async (v: 'on' | 'off') => {
     if (v === 'off') return setUseCamera(false);
+    if (tierBlocksCamera) {
+      Alert.alert(
+        'Camera unavailable',
+        'This phone is too slow for live face tracking. Checks use reaction time and schedule.',
+      );
+      return;
+    }
     setUseCamera(true);
     if (!hasPermission) {
       if (canRequestPermission) {
         setBusy(true);
-        await requestPermission().finally(() => setBusy(false));
+        try {
+          const granted = await requestPermission();
+          setUseCamera(granted);
+        } finally {
+          setBusy(false);
+        }
       } else {
         void Linking.openSettings();
       }
@@ -131,7 +143,7 @@ export default function PreCheck() {
             { value: 'on', label: 'With camera' },
             { value: 'off', label: 'Without' },
           ]}
-          value={prefersCamera ? 'on' : 'off'}
+          value={camera ? 'on' : 'off'}
           onChange={onCameraChoice}
           accessibilityLabel="Camera"
         />

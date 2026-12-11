@@ -79,7 +79,8 @@ function LiveRun({ ctx, camera, deep }: { ctx: CheckContext; camera: boolean; de
   const { hasPermission } = useCameraPermission();
 
   const [cameraWanted, setCameraWanted] = useState(camera && hasPermission);
-  const ocular = useOcularSession(cameraWanted, timeline.totalMs);
+  const cameraActive = cameraWanted && hasPermission;
+  const ocular = useOcularSession(cameraActive, timeline.totalMs);
   const [requestedPhase, setPhase] = useState<UiPhase>(ocular.cameraOn ? 'framing' : 'ready');
   const [countdown, setCountdown] = useState(0);
   const [lastRt, setLastRt] = useState<number | null>(null);

@@ -21,12 +21,14 @@ function SwitchRow({
   value,
   onChange,
   onPress,
+  disabled,
 }: {
   label: string;
   detail?: string;
   value: boolean;
   onChange: (v: boolean) => void;
   onPress?: () => void;
+  disabled?: boolean;
 }) {
   const t = useTheme();
   return (
@@ -38,6 +40,7 @@ function SwitchRow({
         <Switch
           value={value}
           onValueChange={onChange}
+          disabled={disabled}
           accessibilityLabel={label}
           trackColor={{ true: t.primary, false: t.hairline }}
           thumbColor={t.bg}
@@ -53,11 +56,19 @@ export default function Settings() {
   const [, rerender] = useState(0);
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
   const tier = s.benchmark?.tier ?? 'A';
+  const tierBlocksCamera = tier === 'D';
   const baseline = getBaseline(tier);
   const identity = getIdentityProfile();
 
-  const cameraEnabled = s.useCamera && hasPermission;
+  const cameraEnabled = s.useCamera && hasPermission && !tierBlocksCamera;
   const onToggleCamera = async (next: boolean) => {
+    if (tierBlocksCamera) {
+      Alert.alert(
+        'Camera unavailable',
+        'This phone is too slow for live face tracking. Checks use reaction time and schedule.',
+      );
+      return;
+    }
     if (!next) {
       s.setUseCamera(false);
       return;
@@ -115,15 +126,20 @@ export default function Settings() {
         <SwitchRow
           label="Use camera"
           detail={
-            hasPermission
-              ? 'Eye closure, microsleeps and head nods. Processed on device.'
-              : canRequestPermission
-                ? 'Camera permission is needed for eye tracking. Tap to allow.'
-                : 'Camera access is blocked. Tap to open system settings.'
+            tierBlocksCamera
+              ? 'This phone is too slow for live face tracking. Checks use reaction time and schedule.'
+              : hasPermission
+                ? 'Eye closure, microsleeps and head nods. Processed on device.'
+                : canRequestPermission
+                  ? 'Camera permission is needed for eye tracking. Tap to allow.'
+                  : 'Camera access is blocked. Tap to open system settings.'
           }
           value={cameraEnabled}
           onChange={onToggleCamera}
-          onPress={hasPermission ? undefined : () => void onToggleCamera(true)}
+          onPress={
+            tierBlocksCamera || !hasPermission ? () => void onToggleCamera(true) : undefined
+          }
+          disabled={tierBlocksCamera}
         />
         <Divider />
         <SwitchRow

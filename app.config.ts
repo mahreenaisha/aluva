@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_DEV ? 'Aluva (Dev)' : 'Aluva',
   slug: 'aluva',
   scheme: 'aluva',
-  version: '0.2.0',
+  version: '0.2.1',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: IS_DEV ? 'app.aluva.readiness.dev' : 'app.aluva.readiness',
-    versionCode: 2,
+    versionCode: 3,
     permissions: ['android.permission.CAMERA'],
     // Release builds never touch the network; dev builds need it to reach Metro.
     // Brightness only overrides the window, so WRITE_SETTINGS is not needed.

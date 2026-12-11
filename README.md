@@ -292,7 +292,7 @@ Enabling the toggle snapshots your drafts and exports the full session log to a 
 
 Pages must be enabled once with **Settings → Pages → Build and deployment → Source: GitHub Actions**. That step needs repository admin access; the workflow's `GITHUB_TOKEN` cannot create the Pages site itself.
 
-Live at <https://mahreenaisha.github.io/aluva/> · current build **[v0.2.0](https://github.com/mahreenaisha/aluva/releases/tag/v0.2.0)**.
+Live at <https://mahreenaisha.github.io/aluva/> · current build **[v0.2.1](https://github.com/mahreenaisha/aluva/releases/tag/v0.2.1)**.
 
 ---
 

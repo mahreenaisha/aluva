@@ -67,9 +67,9 @@ https://github.com/user-attachments/assets/2fecaa22-f0f4-4543-8b18-c7899b743887
 Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every constant lives in [`src/core/params.ts`](src/core/params.ts) and is pinned by tests.
 
 <p align="center">
-  <img src="website/media/home-current.png" width="220" alt="Home screen with sleep, training, and readiness dial" />
-  <img src="website/media/rested_result_top.png" width="220" alt="Push heavy result, readiness 89" />
-  <img src="website/media/overtrained_result_top.png" width="220" alt="Technique only result, readiness 60" />
+  <img src="website/media/home-current.png" width="220" alt="Home screen with readiness dial, check button, shaded peak window, and bottom tab bar" />
+  <img src="website/media/rested_result_top.png" width="220" alt="Push heavy result, readiness 88" />
+  <img src="website/media/overtrained_result_top.png" width="220" alt="Technique only result, readiness 53" />
 </p>
 
 <p align="center"><sub>Home · Push heavy · Technique only</sub></p>

@@ -87,6 +87,12 @@ The screen stays white during the test, so it also acts as the light source for 
 | Go/No-Go | 10 s | 10 s | Inhibitory control, commissions, omissions (20% no-go targets) |
 | Ocular | continuous | continuous | PERCLOS, microsleeps, head nods, gaze, liveness |
 
+<p align="center">
+  <img src="website/media/check-calibration.png" width="220" alt="Check calibration screen showing front-camera face oval framing and baseline measurement progress" />
+</p>
+
+<p align="center"><sub>Face calibration at the start of a check</sub></p>
+
 The 3-minute variant is a PVT-B-style retest, selectable in **Settings**, at **Pre-check**, or after an amber result. The camera is optional: without it, scoring falls back to reaction time plus schedule, or reaction time alone before any sleep is logged.
 
 ### Reaction test

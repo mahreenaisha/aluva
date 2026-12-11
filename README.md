@@ -73,27 +73,21 @@ Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every constant lives i
 
 <table>
   <tr>
-    <td align="center" width="50%" valign="bottom">
-      <img src="website/media/home-current.png" width="260" alt="Home screen with readiness dial, peak window, and start check" /><br /><br />
-      <b>Home</b><br />
-      <sub>Today's score and the next check</sub>
+    <td align="center" width="25%" valign="bottom">
+      <img src="website/media/home-current.png" width="140" alt="Home screen with readiness dial, peak window, and start check" /><br />
+      <sub><b>Home</b></sub>
     </td>
-    <td align="center" width="50%" valign="bottom">
-      <img src="website/media/face-check.jpg" width="260" alt="Face check. Face found, hold this position, then start the check." /><br /><br />
-      <b>Face check</b><br />
-      <sub>Hold still once a face is found</sub>
+    <td align="center" width="25%" valign="bottom">
+      <img src="website/media/face-check.jpg" width="140" alt="Face check. Face found, hold this position, then start the check." /><br />
+      <sub><b>Face check</b></sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%" valign="bottom">
-      <img src="website/media/sleep-training.jpg" width="260" alt="Sleep and training over the last 72 hours, with editable and locked entries" /><br /><br />
-      <b>Sleep and training</b><br />
-      <sub>72-hour schedule, locked after 24 hours</sub>
+    <td align="center" width="25%" valign="bottom">
+      <img src="website/media/sleep-training.jpg" width="140" alt="Sleep and training over the last 72 hours, with editable and locked entries" /><br />
+      <sub><b>Sleep and training</b></sub>
     </td>
-    <td align="center" width="50%" valign="bottom">
-      <img src="website/media/history.jpg" width="260" alt="Seven-day history chart and athlete check log" /><br /><br />
-      <b>History</b><br />
-      <sub>Trend and each finished check</sub>
+    <td align="center" width="25%" valign="bottom">
+      <img src="website/media/history.jpg" width="140" alt="Seven-day history chart and athlete check log" /><br />
+      <sub><b>History</b></sub>
     </td>
   </tr>
 </table>

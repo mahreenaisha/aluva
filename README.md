@@ -67,12 +67,13 @@ https://github.com/user-attachments/assets/2fecaa22-f0f4-4543-8b18-c7899b743887
 Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every constant lives in [`src/core/params.ts`](src/core/params.ts) and is pinned by tests.
 
 <p align="center">
-  <img src="website/media/home-current.png" width="220" alt="Home screen with readiness dial, check button, shaded peak window, and bottom tab bar" />
-  <img src="website/media/rested_result_top.png" width="220" alt="Push heavy result, readiness 88" />
-  <img src="website/media/overtrained_result_top.png" width="220" alt="Technique only result, readiness 53" />
+  <img src="website/media/home-current.png" width="185" alt="Home screen with readiness dial, check button, shaded peak window, and bottom tab bar" />
+  <img src="website/media/check-calibration.png" width="185" alt="Check calibration screen showing front-camera face oval framing and baseline measurement progress" />
+  <img src="website/media/rested_result_top.png" width="185" alt="Push heavy result, readiness 88" />
+  <img src="website/media/overtrained_result_top.png" width="185" alt="Technique only result, readiness 53" />
 </p>
 
-<p align="center"><sub>Home · Push heavy · Technique only</sub></p>
+<p align="center"><sub>Home · Check calibration · Push heavy · Technique only</sub></p>
 
 ---
 
@@ -86,12 +87,6 @@ The screen stays white during the test, so it also acts as the light source for 
 | PVT | 45 s | 165 s | Median RT, lapses, false starts |
 | Go/No-Go | 10 s | 10 s | Inhibitory control, commissions, omissions (20% no-go targets) |
 | Ocular | continuous | continuous | PERCLOS, microsleeps, head nods, gaze, liveness |
-
-<p align="center">
-  <img src="website/media/check-calibration.png" width="220" alt="Check calibration screen showing front-camera face oval framing and baseline measurement progress" />
-</p>
-
-<p align="center"><sub>Face calibration at the start of a check</sub></p>
 
 The 3-minute variant is a PVT-B-style retest, selectable in **Settings**, at **Pre-check**, or after an amber result. The camera is optional: without it, scoring falls back to reaction time plus schedule, or reaction time alone before any sleep is logged.
 

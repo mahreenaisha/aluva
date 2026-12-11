@@ -38,6 +38,7 @@ https://github.com/user-attachments/assets/2fecaa22-f0f4-4543-8b18-c7899b743887
 <summary><strong>Contents</strong></summary>
 
 - [What it returns](#what-it-returns)
+- [Screenshots](#screenshots)
 - [How a check works](#how-a-check-works)
 - [Scoring model](#scoring-model)
 - [Architecture](#architecture)
@@ -66,14 +67,36 @@ https://github.com/user-attachments/assets/2fecaa22-f0f4-4543-8b18-c7899b743887
 
 Bands: **Green ≥ 75**, **Amber 50–74**, **Red < 50**. Every constant lives in [`src/core/params.ts`](src/core/params.ts) and is pinned by tests.
 
-<p align="center">
-  <img src="website/media/home-current.png" width="185" alt="Home screen with readiness dial, check button, shaded peak window, and bottom tab bar" />
-  <img src="website/media/check-calibration.png" width="185" alt="Check calibration screen showing front-camera face oval framing and baseline measurement progress" />
-  <img src="website/media/rested_result_top.png" width="185" alt="Push heavy result, readiness 88" />
-  <img src="website/media/overtrained_result_top.png" width="185" alt="Technique only result, readiness 53" />
-</p>
+---
 
-<p align="center"><sub>Home · Check calibration · Push heavy · Technique only</sub></p>
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%" valign="bottom">
+      <img src="website/media/home-current.png" width="260" alt="Home screen with readiness dial, peak window, and start check" /><br /><br />
+      <b>Home</b><br />
+      <sub>Today's score and the next check</sub>
+    </td>
+    <td align="center" width="50%" valign="bottom">
+      <img src="website/media/face-check.jpg" width="260" alt="Face check. Face found, hold this position, then start the check." /><br /><br />
+      <b>Face check</b><br />
+      <sub>Hold still once a face is found</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="bottom">
+      <img src="website/media/sleep-training.jpg" width="260" alt="Sleep and training over the last 72 hours, with editable and locked entries" /><br /><br />
+      <b>Sleep and training</b><br />
+      <sub>72-hour schedule, locked after 24 hours</sub>
+    </td>
+    <td align="center" width="50%" valign="bottom">
+      <img src="website/media/history.jpg" width="260" alt="Seven-day history chart and athlete check log" /><br /><br />
+      <b>History</b><br />
+      <sub>Trend and each finished check</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
